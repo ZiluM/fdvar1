@@ -1,0 +1,705 @@
+% LMR4D_ScienceAdvances_SI.tex
+% Supplementary Materials converted from the PNAS SI file to the AAAS Science-family LaTeX format.
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage[letterpaper,margin=1in]{geometry}
+\linespread{1.5}
+\frenchspacing
+\renewcommand\refname{References and Notes}
+\makeatletter
+\renewcommand{\fnum@figure}{\textbf{Figure \thefigure}}
+\renewcommand{\fnum@table}{\textbf{Table \thetable}}
+\makeatother
+\usepackage{scicite}
+\usepackage{url}
+\usepackage{amsmath,bm}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{placeins}
+\usepackage{xcolor}
+\usepackage{hyperref}       % hyperlinks
+\hypersetup{
+colorlinks,
+linkcolor={red!50!black},
+citecolor={blue!50!black},
+urlcolor={blue!80!black}
+}
+% scicite does not create hyperref citation links, so color citation
+% numbers explicitly to match the hyperlink color scheme.
+\renewcommand{\citeleft}{\textcolor{blue!50!black}{(}}
+\renewcommand{\citeright}{\textcolor{blue!50!black}{)}}
+\renewcommand{\citeform}[1]{\textcolor{blue!50!black}{#1}}
+\graphicspath{{final_figures_package/}}
+
+\newcommand{\state}{\mathbf{x}}
+\newcommand{\obs}{\mathbf{y}}
+\newcommand{\Bk}{\mathbf{B}}
+\newcommand{\Qk}{\mathbf{Q}}
+\newcommand{\Rk}{\mathbf{R}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\sisection}[2]{%
+  \refstepcounter{section}%
+  \phantomsection%
+  \section*{\thesection.\ #1}%
+  \label{#2}%
+  \addcontentsline{toc}{section}{\thesection.\ #1}%
+}
+
+\title{\bfseries \boldmath Supplementary Materials for\\Multiscale proxy data assimilation using weak-constraint 4D-Var}
+\author{Zilu~Meng$^{1\ast}$, Gregory~J.~Hakim$^{1}$, Julien~Emile-Geay$^{2}$, Eric~J.~Steig$^{3,1}$, \\ Tanaya~Gondhalekar$^{2}$\\\small$^\ast$Corresponding author. Email: zilumeng@uw.edu}
+\date{}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\listoffigures
+\listoftables
+\newpage
+
+\renewcommand{\thefigure}{S\arabic{figure}}
+\renewcommand{\thetable}{S\arabic{table}}
+\renewcommand{\thesection}{\arabic{section}}
+\setcounter{secnumdepth}{1}
+\setcounter{tocdepth}{1}
+
+\sisection{Abbreviations used throughout the manuscript}{sec:si_abbreviations}
+Table~\ref{tab:si_abbreviations} summarizes the abbreviations used repeatedly in the main text and supporting information. After first definition in the main text, these abbreviations are used consistently throughout the manuscript.
+
+\begin{table}[h]
+\centering
+\caption[Table S1]{\textbf{Common abbreviations used in the manuscript.}}
+\label{tab:si_abbreviations}
+\begin{tabular}{ll}
+\toprule
+Abbreviation & Meaning \\
+\midrule
+LMR4D & Last Millennium Reanalysis 4D-Var Framework\\
+LIM & Linear Inverse Model \\
+PSM & Proxy system model \\
+CE & Common Era \\
+GMT & Global mean temperature \\
+OHC & Ocean heat content \\
+OHC0--300 & Ocean heat content integrated over 0--300 m \\
+OHC300--2000 & Ocean heat content integrated over 300--2000 m \\
+OHC0--2000 & Ocean heat content integrated over 0--2000 m \\
+TAS & Near-surface air temperature \\
+TOS & Sea-surface temperature \\
+SIT & Northern Hemisphere sea-ice thickness \\
+SIC & Northern Hemisphere sea-ice concentration \\
+RWP & Roman Warm Period \\
+MWP & Medieval Warm Period \\
+LIA & Little Ice Age \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\sisection{From the continuous-time LIM to the propagator \texorpdfstring{$\mathbf{G}$}{G}}{sec:si_lim_derivation}
+The main manuscript writes the Linear Inverse Model (LIM) in discrete form,
+\begin{equation}
+\state_{k+1} = \mathbf{G}\,\state_{k} + \mathbf{n}_{k},
+\label{eq:si_discrete_lim}
+\end{equation}
+with model-error increments $\mathbf{n}_{k}\sim\mathcal{N}(\mathbf{0},\Qk)$. This section shows how the discrete propagator $\mathbf{G}$ and the discrete noise covariance $\Qk$ follow from the continuous-time LIM.
+
+The derivation begins from the continuous-time linear inverse model for state-vector anomalies $\state(t)$,
+\begin{equation}
+\frac{d\state}{dt} = \mathbf{L}\state + \boldsymbol{\xi}(t),
+\label{eq:si_lim_eq}
+\end{equation}
+where $\mathbf{L}$ is the continuous-time linear dynamics operator and $\boldsymbol{\xi}(t)$ is stochastic forcing. The basic assumption of the LIM is that the dynamics are linear and the stochastic forcing is temporally uncorrelated (white) with zero mean \cite{penlandPredictionNinoSea1993}. So the $\boldsymbol{\xi}(t)$ is Gaussian white noise with zero mean and covariance
+\begin{equation*}
+\langle \boldsymbol{\xi}(t) \rangle = \mathbf{0},
+\qquad
+\langle \boldsymbol{\xi}(t)\boldsymbol{\xi}(t')^T \rangle = \mathbf{Q}_{\xi}\,\delta(t-t'),
+\end{equation*}
+where $\mathbf{Q}_{\xi}$ is the continuous-time forcing covariance and $\delta(\cdot)$ is the Dirac delta function.
+
+If the stochastic forcing is temporarily ignored, Equation~\eqref{eq:si_lim_eq} reduces to the homogeneous linear system
+\begin{equation*}
+\frac{d\state}{dt} = \mathbf{L}\state,
+\end{equation*}
+whose solution is
+\begin{equation*}
+\state(t)=e^{\mathbf{L}t}\state(0).
+\end{equation*}
+This motivates defining the continuous propagator
+\begin{equation*}
+\mathbf{G}(t)=e^{\mathbf{L}t}.
+\end{equation*}
+For a stable LIM, the eigenvalues of $\mathbf{L}$ have negative real parts, so the propagator damps perturbations forward in time rather than amplifying them without bound.
+
+For the full stochastic system, the solution from time $t$ to time $t+\tau$ is [e.g., \cite{oksendal2013stochastic}]
+\begin{equation}
+\state(t+\tau) = e^{\mathbf{L}\tau}\state(t) + \int_t^{t+\tau} e^{\mathbf{L}(t+\tau-s)}\boldsymbol{\xi}(s)\,ds.
+\label{eq:si_full_solution}
+\end{equation}
+The first term is the deterministic propagation of the state from $t$ to $t+\tau$, while the second term accumulates the stochastic forcing over the same interval. We now define the lag-0 and lag-$\tau$ covariance matrices under the assumption of stationarity,
+\begin{equation*}
+\mathbf{C}(0)=\langle \state(t)\state(t)^T\rangle,
+\qquad
+\mathbf{C}(\tau)=\langle \state(t+\tau)\state(t)^T\rangle.
+\end{equation*}
+Multiplying Equation~\eqref{eq:si_full_solution} by $\state(t)^T$ and taking the expectation gives
+\begin{equation*}
+\mathbf{C}(\tau)
+= e^{\mathbf{L}\tau}\langle \state(t)\state(t)^T\rangle
++ \int_t^{t+\tau} e^{\mathbf{L}(t+\tau-s)}
+\langle \boldsymbol{\xi}(s)\state(t)^T\rangle ds.
+\end{equation*}
+Because the white-noise forcing at times $s\ge t$ is uncorrelated with the state at time $t$, the integral term vanishes. Therefore
+\begin{equation*}
+\mathbf{C}(\tau)=e^{\mathbf{L}\tau}\mathbf{C}(0).
+\end{equation*}
+Solving for the propagator gives
+\begin{equation}
+\mathbf{G}=e^{\mathbf{L}\tau}=\mathbf{C}(\tau)\mathbf{C}(0)^{-1},
+\label{eq:si_G_final}
+\end{equation}
+which is the discrete propagator used directly in the main text. Taking the matrix logarithm of both sides yields the corresponding continuous-time operator,
+\begin{equation}
+\mathbf{L}=\tau^{-1}\ln\!\left[\mathbf{C}(\tau)\mathbf{C}(0)^{-1}\right].
+\label{eq:si_L_final}
+\end{equation}
+Equations~\eqref{eq:si_G_final} and \eqref{eq:si_L_final} show that the fitted LIM dynamics can be estimated directly from the lagged covariance statistics of the training data. In practice, the training data provide empirical estimates of $\mathbf{C}(0)$ and $\mathbf{C}(\tau)$ in the reduced EOF space, from which both the seasonal propagator $\mathbf{G}$ and the corresponding continuous-time operator $\mathbf{L}$ are obtained.
+
+\sisection{Discrete model error \texorpdfstring{$\mathbf{n}_{k}$}{n\_k} and covariance \texorpdfstring{$\mathbf{Q}$}{Q}}{sec:si_discrete_error}
+
+The stochastic forcing also determines the model-error increments that appear in the discrete state-space form. Comparing Equation~\eqref{eq:si_full_solution} with the discrete LIM written in Equation~\eqref{eq:si_discrete_lim}, the model-error increment over one step is
+\begin{equation*}
+\mathbf{n}_{k}
+= \int_{t_k}^{t_{k+1}} e^{\mathbf{L}(t_{k+1}-s)}\boldsymbol{\xi}(s)\,ds.
+\end{equation*}
+By construction,
+\begin{equation*}
+\langle \mathbf{n}_{k} \rangle = \mathbf{0},
+\qquad
+\langle \mathbf{n}_{k}\mathbf{n}_{k}^{T} \rangle = \Qk,
+\end{equation*}
+where $\Qk$ is the discrete model-error covariance used in the weak-constraint formulation. Because the forcing is white in time, these increments are uncorrelated between time steps even though their covariance within a single step can be fully structured in space.
+
+It is also useful to connect the continuous-time forcing covariance to the stationary variance of the system. For a statistically stationary process, the lag-0 covariance $\mathbf{C}(0)$ is constant in time, so
+\begin{equation*}
+\frac{d\mathbf{C}(0)}{dt}=\mathbf{0}.
+\end{equation*}
+Using the product rule and substituting Equation~\eqref{eq:si_lim_eq},
+\begin{equation*}
+\frac{d\mathbf{C}(0)}{dt}
+=
+\left\langle \frac{d\state}{dt}\state^T \right\rangle
++ \left\langle \state\left(\frac{d\state}{dt}\right)^T \right\rangle
+=
+\mathbf{L}\mathbf{C}(0)+\mathbf{C}(0)\mathbf{L}^T
++ \langle \boldsymbol{\xi}(t)\state(t)^T\rangle
++ \langle \state(t)\boldsymbol{\xi}(t)^T\rangle.
+\end{equation*}
+For linear stochastic systems, the two cross terms combine to the continuous-time forcing covariance. The stationary covariance therefore satisfies the standard continuous-time Lyapunov balance
+\begin{equation*}
+\mathbf{0}
+=
+\mathbf{L}\mathbf{C}(0)+\mathbf{C}(0)\mathbf{L}^T+\mathbf{Q}_{\xi}.
+\end{equation*}
+Hence the continuous-time forcing covariance can be written as
+\begin{equation*}
+\mathbf{Q}_{\xi}
+=
+-\left[\mathbf{L}\mathbf{C}(0)+\mathbf{C}(0)\mathbf{L}^T\right].
+\end{equation*}
+In the present study we do not use $\mathbf{Q}_{\xi}$ directly in the assimilation. Instead, the required quantity is the discrete covariance $\Qk$ of the seasonal model-error increment $\mathbf{n}_k$. To obtain that covariance, start from the discrete seasonal LIM
+\begin{equation*}
+\state_{k+1}=\mathbf{G}\state_k+\mathbf{n}_k.
+\end{equation*}
+Taking the covariance of both sides under stationarity gives
+\begin{equation*}
+\mathbf{C}(0)
+= \langle \state_{k+1}\state_{k+1}^{T}\rangle
+\end{equation*}
+with
+\begin{equation*}
+\langle \state_{k+1}\state_{k+1}^{T}\rangle
+=
+\left\langle
+\left(\mathbf{G}\state_k+\mathbf{n}_k\right)
+\left(\mathbf{G}\state_k+\mathbf{n}_k\right)^T
+\right\rangle.
+\end{equation*}
+Expanding the product and using the assumption that $\mathbf{n}_k$ is uncorrelated with $\state_k$ yields
+\begin{equation*}
+\mathbf{C}(0)
+=
+\mathbf{G}\mathbf{C}(0)\mathbf{G}^{T}
++ \Qk.
+\end{equation*}
+Therefore the discrete model-error covariance is
+\begin{equation}
+\Qk = \mathbf{C}(0) - \mathbf{G}\mathbf{C}(0)\mathbf{G}^{T}.
+\label{eq:si_Q_final}
+\end{equation}
+This is the covariance used in the main-text weak-constraint formulation. The LIM prior is therefore fully specified by the lag-covariance estimate of $\mathbf{G}$ and the corresponding discrete model-error covariance $\Qk$, yielding
+\begin{equation*}
+\state_{k+1}=\mathbf{G}\state_k+\mathbf{n}_k,
+\qquad
+\mathbf{n}_k\sim\mathcal{N}(\mathbf{0},\Qk).
+\end{equation*}
+
+\sisection{Construction of the LIM state vector and training procedure}{sec:si_lim_training}
+
+The LIM is trained in a reduced EOF space built from coupled climate-model integrations. In the present study the state vector contains principal components for six variable groups: 2-m air temperature (TAS), sea-surface temperature (TOS), ocean heat content in the upper 300 m (OHC0--300), ocean heat content integrated over 300--2000 m (OHC300--2000), Northern Hemisphere sea-ice thickness (SIT), and Northern Hemisphere sea-ice concentration (SIC). We use the first 15 EOF modes for each variables except for OHC0--300 and OHC300--2000, for which we use the first 30 modes to capture the more complex spatial structure of upper-ocean heat content and low-frequency variability in the ocean interior. The total dimension of the reduced state is therefore 120. The reduced state can therefore be written schematically as
+\begin{equation}
+\state=
+\left[
+\mathbf{PC}_{\mathrm{TAS}}^{T},
+\mathbf{PC}_{\mathrm{TOS}}^{T},
+\mathbf{PC}_{\mathrm{OHC0\text{--}300}}^{T},
+\mathbf{PC}_{\mathrm{OHC300\text{--}2000}}^{T},
+\mathbf{PC}_{\mathrm{SIT}}^{T},
+\mathbf{PC}_{\mathrm{SIC}}^{T}
+\right]^{T}.
+\label{eq:si_lim_state_vector}
+\end{equation}
+Upper-2000-m ocean heat content is then diagnosed as
+\begin{equation}
+\mathrm{OHC}_{0\text{--}2000} = \mathrm{OHC}_{0\text{--}300} + \mathrm{OHC}_{300\text{--}2000}.
+\label{eq:si_ohc2000_sum}
+\end{equation}
+In which $\mathrm{OHC}_{0\text{--}300}$ and $\mathrm{OHC}_{300\text{--}2000}$ are diagnosed from the respective EOF modes. This partition is useful because it allows the LIM to represent the fast upper-ocean component and the slower subsurface reservoir separately while still recovering the full upper-2000-m quantity analyzed in the main text.
+
+Each variable is area weighted before EOF analysis. EOF truncation is applied separately to each variable class to limit the dimension of the coupled state while retaining the leading variance and covariance structures needed for prediction. In practice this truncation is a compromise: too few modes fail to capture important coupled variability, whereas too many modes can degrade skill and overfit noise. The resulting EOF-based state vectors are assembled from seasonal-mean fields and used to estimate lagged covariance statistics for each training ensemble.
+
+Before the LIM is estimated, each parent simulation is linearly detrended over its training interval after remapping and seasonal averaging. This step removes slow unrealistically persistent adjustment associated with climate-model drift, or long equilibration of the ocean background state. If such behavior were left in the training data, the fitted LIM operator would absorb that nonstationary drift into its linear dynamics, which would in turn bias the propagator toward unstable or physically misleading low-frequency tendencies. The detrending step is therefore intended to isolate internally covarying seasonal-to-multidecadal variability rather than the model's particular centennial-scale drift history.
+
+The LIMs are then trained from multiple coupled climate-model priors, including the CESM Last Millennium Ensemble and PMIP-class millennium simulations from MPI-ESM-P, MPI-ESM1.2-LR, MRI-ESM2-0, and CCSM4, after remapping to a common grid, forming seasonal means, and detrending the training trajectories. Training separate LIM priors from multiple parent simulations allows the reconstruction system to sample a broader range of coupled covariance structures and reduces dependence on any one model's drift history or initial condition.
+
+\begin{table}[t]
+\centering
+\caption[Table S2]{\textbf{Model simulations used to train the LIM priors.} Each model family is used to estimate lagged covariance statistics and train a separate reduced-order prior.}
+\label{tab:si_models}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{lY Y lY}
+\toprule
+Model source & Model name & Experiment class & Simulation period & Role in LMR4D \\
+\midrule
+CESM LME & CESM Last Millennium Ensemble & CESM millennium ensemble & 850--1850 CE & Multimember coupled prior \\
+PMIP3 & MPI-ESM-P & Last millennium simulation & 850--1850 CE & Single-model LIM prior \\
+PMIP4 & MPI-ESM1.2-LR & Last millennium simulation & 850--1850 CE & Single-model LIM prior \\
+PMIP4 & MRI-ESM2-0 & Last millennium simulation & 0--1850 CE & Single-model LIM prior \\
+PMIP3 & CCSM4 & Last millennium simulation & 850--1850 CE & Single-model LIM prior \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\sisection{Weak-constraint 4D-Var in control-variable form}{sec:si_wc4dvar}
+
+Paleo-4DVar is posed as a Bayesian estimation problem for the full state trajectory given a set of proxy observations. Let $\state$ denote the full model trajectory over the assimilation window and let $\obs$ denote the proxy observations. Bayes' theorem gives
+\begin{equation*}
+p(\state\mid\obs) \propto p(\obs\mid\state)\,p(\state),
+\end{equation*}
+where $p(\state)$ is the prior distribution for the climate trajectory and $p(\obs\mid\state)$ is the likelihood associated with the proxy observations. In weak-constraint 4D-Var, the prior is supplied by the reduced-order dynamical model and the likelihood is supplied by the proxy observation operators and their error statistics [e.g., \cite{Lorenc2003,tremoletAccountingImperfectModel2006}].
+
+For a time window with states $\state_0,\state_1,\dots,\state_N$, the discrete LIM in Equation~\eqref{eq:si_discrete_lim} gives
+\begin{equation*}
+\state_{k+1}=\mathbf{G}\state_k+\mathbf{n}_k,
+\qquad k=0,\dots,N-1.
+\end{equation*}
+The weak-constraint formulation treats both the initial state and the model-error increments as unknowns, rather than assuming a perfect model trajectory once the initial condition is specified. The natural unknowns are therefore the initial reduced state $\state_0$ and the sequence of model-error increments $\mathbf{n}_0,\dots,\mathbf{n}_{N-1}$. We collect them into the control vector
+\begin{equation}
+\mathbf{v}=
+\begin{pmatrix}
+\state_0 \\
+\mathbf{n}_0 \\
+\mathbf{n}_1 \\
+\vdots \\
+\mathbf{n}_{N-1}
+\end{pmatrix}.
+\label{eq:si_control_vector}
+\end{equation}
+Here $\state_0$ is the initial reduced state and $\mathbf{n}_k$ are the additive model-error increments in Equation~\eqref{eq:si_discrete_lim}. Given $\mathbf{v}$, the entire trajectory can be reconstructed recursively from the model dynamics. In block form this relation is
+\begin{equation}
+\state=\mathbf{U}\mathbf{v},
+\label{eq:si_state_control_transform}
+\end{equation}
+where $\state=(\state_0,\state_1,\dots,\state_N)^T$ and $\mathbf{U}$ is the lower block-triangular matrix
+\begin{equation}
+\mathbf{U}=
+\begin{pmatrix}
+\mathbf{I} & \mathbf{0} & \mathbf{0} & \cdots & \mathbf{0} \\
+\mathbf{G} & \mathbf{I} & \mathbf{0} & \cdots & \mathbf{0} \\
+\mathbf{G}^2 & \mathbf{G} & \mathbf{I} & \cdots & \mathbf{0} \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+\mathbf{G}^{N} & \mathbf{G}^{N-1} & \mathbf{G}^{N-2} & \cdots & \mathbf{I}
+\end{pmatrix}.
+\label{eq:si_U_matrix}
+\end{equation}
+
+This transformation is useful because the background covariance of $\mathbf{v}$ is block diagonal under the LIM assumptions: the initial state is uncorrelated with future model-error increments, and the increments are temporally uncorrelated from one analysis step to the next even though each increment may retain spatial covariance through $\Qk$. The control-space prior covariance is therefore
+\begin{equation}
+\mathbf{B}_{v}=
+\begin{pmatrix}
+\mathbf{C}(0) & \mathbf{0} & \cdots & \mathbf{0} \\
+\mathbf{0} & \Qk & \cdots & \mathbf{0} \\
+\vdots & \vdots & \ddots & \vdots \\
+\mathbf{0} & \mathbf{0} & \cdots & \Qk
+\end{pmatrix},
+\label{eq:si_Bv}
+\end{equation}
+where $\mathbf{C}(0)$ is the stationary covariance of the initial state and $\Qk$ is the discrete model-error covariance from Equation~\eqref{eq:si_Q_final}.
+
+Under the usual Gaussian assumptions, the prior in control space is written as
+\begin{equation*}
+\mathbf{v}\sim\mathcal{N}(\mathbf{0},\mathbf{B}_{v}),
+\end{equation*}
+and the observation errors are written as
+\begin{equation*}
+\obs\mid\mathbf{v}\sim\mathcal{N}\!\left(\mathcal{H}(\mathbf{U}\mathbf{v}),\Rk\right),
+\end{equation*}
+where $\mathcal{H}$ denotes the collection of proxy system models and temporal observation operators, and $\Rk$ is the observation-error covariance. Equivalently,
+\begin{equation*}
+p(\mathbf{v}) \propto
+\exp\!\left(
+-\frac{1}{2}\mathbf{v}^{T}\mathbf{B}_{v}^{-1}\mathbf{v}
+\right),
+\end{equation*}
+and
+\begin{equation*}
+p(\obs\mid\mathbf{v}) \propto
+\exp\!\left(
+-\frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\Rk^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]
+\right).
+\end{equation*}
+Substituting these expressions into Bayes' theorem gives the posterior density up to a normalization constant:
+\begin{equation*}
+p(\mathbf{v}\mid\obs) \propto
+\exp\!\left(
+-\frac{1}{2}\mathbf{v}^{T}\mathbf{B}_{v}^{-1}\mathbf{v}
+-\frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\Rk^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]
+\right).
+\end{equation*}
+Maximizing this posterior is equivalent to minimizing the negative log-posterior. After taking $-\log(\cdot)$, the normalization constants and other terms independent of $\mathbf{v}$ can be discarded because they do not affect the location of the optimum. The resulting weak-constraint 4D-Var objective is therefore
+\begin{equation*}
+J(\mathbf{v})
+=
+\frac{1}{2}\mathbf{v}^{T}\mathbf{B}_{v}^{-1}\mathbf{v}
++ \frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\Rk^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right].
+\end{equation*}
+Expanding the compact prior term into the initial-state and model-error pieces gives
+\begin{equation}
+J(\mathbf{v})
+=
+\underbrace{\frac{1}{2}\state_0^{T}\mathbf{C}(0)^{-1}\state_0}_{\text{initial-state constraint}}
++ \underbrace{\frac{1}{2}\sum_{k=0}^{N-1}\mathbf{n}_k^{T}\Qk^{-1}\mathbf{n}_k}_{\text{model-error penalty}}
++ \underbrace{\frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^T
+\Rk^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]}_{\text{proxy observation misfit}}.
+\label{eq:si_final_cost_function_expanded}
+\end{equation}
+
+This formulation avoids explicit construction of the full trajectory covariance in state space while still allowing observations with long temporal footprints, such as boreholes, to constrain the entire trajectory. Once the optimal control vector $\mathbf{v}^{*}$ is found with an iterative optimizer, the analyzed trajectory follows directly from Equation~\eqref{eq:si_state_control_transform}:
+\begin{equation*}
+\state_{a}=\mathbf{U}\mathbf{v}^{*}.
+\end{equation*}
+
+\sisection{Borehole forward operator: from surface temperature history to subsurface profile}{sec:si_borehole_operator}
+
+The borehole observation operator links a reconstructed ground-surface temperature history to the present-day temperature anomaly profile measured in the subsurface. Following standard borehole climatology theory \cite{huang2000temperature,cuestaValero2021longterm}, the continental subsurface is treated as a one-dimensional semi-infinite conductive medium with depth coordinate $z$ positive downward. The observed temperature profile is written as the sum of a long-term quasi-equilibrium profile and a transient perturbation,
+\begin{equation}
+T(z)=T_0+\Gamma_0 z + T_t(z),
+\label{eq:si_borehole_profile_decomp}
+\end{equation}
+where $T_0$ is the long-term surface temperature, $\Gamma_0$ is the background geothermal gradient, and $T_t(z)$ is the transient anomaly induced by past changes in surface temperature.
+
+For a homogeneous medium without internal heat sources, the transient temperature evolves according to the one-dimensional heat-diffusion equation
+\begin{equation}
+\frac{\partial T}{\partial t}=\kappa\frac{\partial^2 T}{\partial z^2},
+\label{eq:si_heat_diffusion}
+\end{equation}
+where $\kappa$ is thermal diffusivity. An instantaneous surface step change propagates downward as a complementary-error-function profile, so a discretized surface-temperature history can be represented as a superposition of step responses. This solution also implies a characteristic diffusion timescale
+\begin{equation*}
+t \sim \frac{Z^2}{4\kappa},
+\end{equation*}
+obtained by setting the similarity variable $\eta=z/(2\sqrt{\kappa t})$ to order one. The relationship shows that the response time grows quadratically with depth: for $\kappa \sim 10^{-6}\ \mathrm{m^2\,s^{-1}}$, temperatures at 100 m depth primarily reflect variability on the order of many decades to about a century, with deeper levels integrating still longer timescales. If the surface-temperature history is sampled at discrete times and written as $\mathbf{T}_s=\left(T_s(t_1),T_s(t_2),\dots,T_s(t_{N_t})\right)^T$, then the transient anomaly at depth $z_i$ can be written as
+\begin{equation}
+T_t(z_i)=\sum_{j=1}^{N_t}T_s(t_j)
+\left[
+\operatorname{erfc}\!\left(\frac{z_i}{2\sqrt{\kappa t_j}}\right)
+-
+\operatorname{erfc}\!\left(\frac{z_i}{2\sqrt{\kappa t_{j-1}}}\right)
+\right].
+\label{eq:si_borehole_forward_sum}
+\end{equation}
+This is the forward model that maps a surface-temperature history to a borehole temperature anomaly profile.
+
+In matrix form, the discrete borehole operator can be written as
+\begin{equation}
+\mathbf{y}_{\mathrm{bh}}=\mathbf{M}\mathbf{T}_s,
+\label{eq:si_borehole_matrix_form}
+\end{equation}
+where $\mathbf{T}_s$ is the discretized surface-temperature history and $\mathbf{y}_{\mathrm{bh}}$ is the predicted borehole temperature anomaly profile at the observed depths. In other words, the borehole forward model in LMR4D maps surface temperature through time directly to subsurface temperature through depth, $\mathbf{T}_s \mapsto \mathbf{y}_{\mathrm{bh}}$. The elements of $\mathbf{M}$ are
+\begin{equation}
+M_{ij}=
+\operatorname{erfc}\!\left(\frac{z_i}{2\sqrt{\kappa t_j}}\right)
+-
+\operatorname{erfc}\!\left(\frac{z_i}{2\sqrt{\kappa t_{j-1}}}\right).
+\label{eq:si_borehole_kernel}
+\end{equation}
+Within LMR4D, $\mathbf{T}_s$ is supplied by the reconstructed near-surface temperature history at each borehole location, and the resulting profile is compared with the observed borehole anomaly profile in the observation-misfit term of the weak-constraint 4D-Var objective. In this way the borehole proxy constrains the low-frequency integrated thermal history of the land surface rather than the instantaneous climate state at a single analysis time. Because the purpose of the borehole constraint here is to isolate long-timescale information, only the part of each borehole profile below 100 m is used in the forward comparison and subsequent error construction.
+
+\sisection{Construction of the borehole error covariance}{sec:si_borehole_error_cov}
+
+The borehole observation error used in the present study is intended as an effective error model rather than as a pure estimate of measurement noise alone. In practice, borehole profiles can be affected by site-specific environmental disturbances and observational complications, including groundwater flow, snow and surface-condition effects, and other departures from ideal one-dimensional conductive behavior. A second source of uncertainty arises from the forward model itself: LMR4D uses a simplified conductive diffusion model to simulate borehole temperatures, and any variance not captured by that model must also be absorbed into the observation-error description. Rather than assigning a depth-independent error or a single site-wide scalar uncertainty, we therefore estimate a depth-dependent residual variance for each borehole profile and use that quantity to define the diagonal borehole error covariance. Fig.~\ref{fig:si_borehole_error} summarizes this procedure panel by panel.
+
+The construction begins from the raw borehole temperature profile $T_{\mathrm{raw}}(z)$ shown in panel A. Following the geothermal treatment used in borehole climatology studies \cite{cuestaValero2021longterm}, we estimate the quasi-equilibrium geothermal profile by fitting a straight line over the 200--300 m interval,
+\begin{equation*}
+T_{\mathrm{geo}}(z)=a+bz,
+\end{equation*}
+where the fitted slope $b$ defines the local geothermal gradient. Uncertainty in the fitted slope is propagated to construct a mean geothermal fit together with upper and lower $\pm 2\sigma$ fits, also shown in panel A. Subtracting these fits from the raw profile yields the perturbation profiles shown in panel B,
+\begin{equation*}
+T_{\mathrm{pert}}(z)=T_{\mathrm{raw}}(z)-T_{\mathrm{geo}}(z),
+\end{equation*}
+including the mean perturbation profile and the perturbation envelope associated with uncertainty in the background geothermal trend.
+
+Each perturbation profile is then inverted to obtain a candidate ground-surface temperature history, as illustrated in panel C, using the same inverse geothermal reconstruction framework as in Ref. \cite{cuestaValero2021longterm}. In that framework the perturbation profile is written in matrix form as
+\begin{equation*}
+\mathbf{y}_{\mathrm{bh}}=\mathbf{M}\mathbf{T}_s,
+\end{equation*}
+and the inverse problem is solved with singular value decomposition (SVD). If
+\begin{equation*}
+\mathbf{M}=\mathbf{U}\mathbf{S}\mathbf{V}^{T},
+\end{equation*}
+then the candidate surface-temperature history is obtained from the truncated pseudo-inverse,
+\begin{equation*}
+\widehat{\mathbf{T}}_{s}^{(k)}=\mathbf{V}\mathbf{S}_{k}^{-1}\mathbf{U}^{T}\mathbf{y}_{\mathrm{bh}},
+\end{equation*}
+where $\mathbf{S}_{k}^{-1}$ retains only the leading $k$ singular values and sets the smaller ones to zero. Writing the inverse explicitly in this way is useful because the truncation level is one of the ensemble dimensions used to characterize borehole uncertainty.
+
+Following Ref.~\cite{cuestaValero2021longterm}, we consider step-change models with 25-, 40-, and 50-year temporal resolution, corresponding to 16, 10, and 8 time steps over the reconstructed interval. We also allow the thermal properties entering the conductive kernel to vary across a broad but physically plausible range. Specifically, the inversion ensemble spans thermal conductivities of 2.5, 3.0, and 3.5 W\,m$^{-1}$\,K$^{-1}$ and volumetric heat capacities of $2.5$, $3.0$, and $3.5\times10^{6}$ J\,m$^{-3}$\,K$^{-1}$, which together yield nine thermal diffusivities ranging from approximately $0.7\times10^{-6}$ to $1.4\times10^{-6}$ m$^{2}$\,s$^{-1}$. The SVD truncation is then varied explicitly for each step-change model in the same way as Cuesta-Valero et al.\ (2021): the 25-year model retains the leading 3, 4, or 5 singular values; the 40-year model retains the leading 2, 3, or 4 singular values; and the 50-year model also retains the leading 2, 3, or 4 singular values. These alternative truncations suppress unrealistically amplified small-eigenvalue solutions while still allowing a broad family of admissible inverse histories.
+
+The total number of candidate histories generated from a single original borehole profile is therefore
+\begin{equation*}
+N_{\mathrm{cand}} = 3 \times 9 \times 3 \times 3 = 243,
+\end{equation*}
+where the four factors correspond to the three perturbation profiles from panel B, the nine thermal-property combinations, the three step-change models, and the three SVD truncation choices available within each step-change model. The borehole inversion in panel C should therefore be interpreted not as a single reconstruction but as a 243-member inverse ensemble for each site.
+
+In the present implementation, the candidate histories obtained from this large inversion ensemble are then filtered, as shown in panel D, to remove solutions with implausibly temporal gradients which is larger than 4K per 10 years. This step is intended to discard unstable inverse solutions that fit the perturbation profile only by introducing unrealistically abrupt or high-magnitude temperature changes. The retained ensemble therefore represents the subset of inverse solutions that remain physically plausible while still reproducing the observed perturbation structure.
+
+The retained temperature histories are then projected forward again through the borehole operator to reconstruct perturbation profiles in depth space, producing the curves shown in panel E:
+\begin{equation*}
+\widehat{\mathbf{y}}_{\mathrm{bh}}=\mathbf{M}\widehat{\mathbf{T}}_{s},
+\end{equation*}
+where $\widehat{\mathbf{T}}_{s}$ denotes a retained inverse temperature history. These forward-reconstructed perturbation profiles are compared with the original perturbation profile from panel B to form a depth-dependent residual ensemble. Let $r_i^{(m)}$ denote the residual at depth $z_i$ for retained solution $m$,
+\begin{equation*}
+r_i^{(m)} = \widehat{y}_{\mathrm{bh},i}^{(m)} - y_{\mathrm{bh},i}^{\mathrm{orig}}.
+\end{equation*}
+Panel F summarizes the resulting depth-dependent residual variance, approximated by the mean squared residual across the retained ensemble,
+\begin{equation}
+\sigma_{\mathrm{bh}}^2(z_i)=\frac{1}{N_m}\sum_{m=1}^{N_m}\left(r_i^{(m)}\right)^2,
+\label{eq:si_borehole_variance}
+\end{equation}
+which is then used to define the site-level diagonal borehole observation-error covariance,
+\begin{equation}
+\mathbf{R}_{\mathrm{bh}}=\operatorname{diag}\!\left(\sigma_{\mathrm{bh}}^2(z_1),\sigma_{\mathrm{bh}}^2(z_2),\ldots,\sigma_{\mathrm{bh}}^2(z_{N_z})\right).
+\label{eq:si_borehole_R}
+\end{equation}
+This construction allows the borehole uncertainty to vary with depth, so that levels where the inverse-plus-forward reconstruction is less stable carry larger observational uncertainty than levels where the reconstruction is more tightly constrained.
+
+\sisection{PAGES2k proxy system models in the reduced LIM space}{sec:si_pages2k_psm}
+
+The annually resolved proxy network used in the baseline reconstructions is the temperature-sensitive PAGES2k phase 2 compilation \cite{pages2k2017global}. These records include tree rings, corals, ice cores, and other annually to seasonally resolved archives. In LMR4D they are assimilated through simple temperature-sensitive proxy system models (PSMs) calibrated against instrumental target fields rather than against the full unreduced climate state.
+
+Calibration is performed separately for terrestrial and marine records. Terrestrial proxies are calibrated against instrumental near-surface air temperature from GISTEMP v4 \cite{lenssen2019improvements}, whereas marine proxies are calibrated against instrumental sea-surface temperature from ERSST v5 \cite{huang2017extended}. Moisture variables are not included in the PSM calibration. This choice follows the temperature-centered design of the present reconstruction and avoids introducing additional predictor fields that are not represented uniformly across the reduced LIM state.
+
+Because the LIM evolves a truncated EOF representation of the coupled climate state rather than the full local gridpoint climate field, the PSMs are calibrated in the same reduced space used by the assimilation. Let $\state$ denote the reduced LIM state and let $\hat{\state}$ denote its projection back onto the truncated climate subspace. Then
+\begin{equation}
+\hat{\state}=\mathbf{E}\mathbf{E}^{T}\state,
+\label{eq:si_psm_projection}
+\end{equation}
+where $\mathbf{E}$ denotes the EOF basis matrix for the relevant climate field. The linear PSM for an individual record is written as
+\begin{equation}
+\obs = \mathbf{H}\hat{\state} + \boldsymbol{\epsilon},
+\label{eq:si_psm_linear}
+\end{equation}
+where $\mathbf{H}$ maps the truncated climate field to the proxy estimate and $\boldsymbol{\epsilon}$ is the residual error term. Calibrating in the EOF-truncated space partially absorbs representativeness error associated with unresolved local climate structure.
+
+Observation-error statistics are represented with a diagonal covariance matrix, so that
+\begin{equation}
+\Rk = \langle \boldsymbol{\epsilon}\boldsymbol{\epsilon}^{T}\rangle
+\end{equation}
+is assumed to have negligible off-diagonal covariance among distinct PAGES2k records. This approximation is adopted because the calibration interval is too short and unevenly overlapping to estimate a stable full proxy-error covariance matrix, and exploratory tests indicate that the diagonal error variances dominate the off-diagonal terms.
+
+Seasonality is determined objectively during calibration by selecting the seasonal target temperature that gives the best instrumental fit, following the logic used in previous LMR implementations. Sub-seasonal coral records are first aggregated to seasonal resolution before calibration and assimilation. Records are screened before use in the assimilation: proxies with very weak local temperature calibration or strongly autocorrelated residuals are excluded so that the assimilated network remains consistent with the assumption of temporally uncorrelated observation errors at the annual analysis scale.
+
+\sisection{Temp12k as a direct low-frequency temperature target}{sec:si_temp12k}
+
+The Temp12k compilation is not treated through an additional calibrated proxy system model. Instead, the compilation is assimilated directly because it already provides reconstructed temperature anomalies together with uncertainty estimates in temperature units \cite{kaufman2020global}. In that sense, Temp12k enters the variational objective as a low-frequency temperature target whose reported anomaly and uncertainty replace the role that a separate PSM calibration would otherwise play. To maintain consistency with the Common Era reconstruction shown in the main text, Temp12k anomalies are referenced to the 0--2000 CE climatology before assimilation. 
+
+\sisection{Trend significance test}{sec:si_trend_sig}
+This section describes the significance test used for the spatial trend maps in Figs.~\ref{fig:si_ohc_wu_trend_compare} and \ref{fig:si_ohc_mwp_lia_trend}. At each grid point, we estimate the linear trend in annual upper-2000 m OHC anomalies with an ordinary least squares regression, following standard practice for climate-trend estimation \cite{santer2000significance,wilks2011statistical},
+\[
+y(t)=a+bt+\varepsilon(t),
+\]
+where \(y(t)\) is the annual OHC anomaly, \(a\) is the intercept, \(b\) is the linear trend, and \(\varepsilon(t)\) is the residual. The plotted trend is the slope estimate \(\hat{b}\), reported in \(\mathrm{J\,m^{-2}\,century^{-1}}\).
+
+We test the null hypothesis \(H_0:b=0\) against the two-sided alternative \(H_1:b\neq 0\). Because annual OHC anomalies are serially correlated, the nominal sample size overstates the effective degrees of freedom. We therefore estimate the lag-1 autocorrelation \(r_1\) of the regression residuals and use it to define the effective sample size
+\[
+n_{\mathrm{eff}} = n \frac{1-r_1}{1+r_1},
+\]
+where \(n\) is the number of annual observations. This lag-1 adjustment is a standard approximation for climate time series with red-noise persistence \cite{santer2000significance,wilks2011statistical}. The effective degrees of freedom are then taken as \(\mathrm{df}=n_{\mathrm{eff}}-2\).
+
+Using this adjusted sample size, we estimate the residual variance and the standard error of the slope in the usual way,
+\[
+\mathrm{MSE}=\frac{\sum_{i=1}^{n}\varepsilon_i^2}{\mathrm{df}},
+\qquad
+\mathrm{SE}(\hat{b})=\sqrt{\frac{\mathrm{MSE}}{\sum_{i=1}^{n}(t_i-\bar{t})^2}},
+\]
+and compute the corresponding \(t\)-statistic,
+\[
+t=\frac{\hat{b}}{\mathrm{SE}(\hat{b})}.
+\]
+The two-sided \(p\)-value is obtained from the Student's \(t\) distribution with \(\mathrm{df}\) degrees of freedom. Grid cells with \(p < 0.05\) are shown with hatching in Figs.~\ref{fig:si_ohc_wu_trend_compare} and \ref{fig:si_ohc_mwp_lia_trend}, indicating that the local linear trend passes the significance threshold after accounting for residual autocorrelation.
+
+
+
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{FigureS1.pdf}
+\caption[Figure S1]{\textbf{Example construction of borehole error for station CA\_0011.} (a) Raw borehole temperature profile (black) as a function of depth, together with the mean geothermal fit estimated from the 200--300 m interval (blue) and the corresponding $\pm 2\sigma$ geothermal fits (dashed and dotted lines) derived from uncertainty in the fitted gradient. (b) Temperature perturbation profiles obtained by subtracting the mean and $\pm 2\sigma$ geothermal fits from the raw borehole temperature profile. These three perturbation estimates define the perturbation envelope associated with uncertainty in the background geothermal trend. (c) Surface-temperature histories inferred from the perturbation profiles using the same inverse geothermal reconstruction method as in the section \ref{sec:si_borehole_error_cov}. (d) Retained temperature histories after filtering out inverse solutions with unrealistically temporal gradients. (e) Perturbation profiles reconstructed by forward-projecting the retained temperature histories back into depth space. (f) Depth-dependent variance of the residual between the forward-reconstructed perturbation profiles and the original perturbation profile. This residual variance is used to approximate the borehole observation-error covariance, with the diagonal borehole error matrix constructed from the depthwise mean squared residuals.}
+\label{fig:si_borehole_error}
+\end{figure}
+
+
+
+% \begin{figure}[p]
+% \centering
+% \includegraphics[width=\textwidth]{FigureS8.pdf}
+% \caption[Figure S2]{\textbf{Comparison of reconstructed upper-2000 m ocean heat content with external estimates.} The G4 reconstruction from this study is compared with the historical reconstruction of Ref.\cite{zannaGlobalReconstructionHistorical2019a}, the estimate implied by Ref.\cite{gebbie2019little}, and the reconstruction of Ref.\cite{wu2025energybudget}. All series are shown over 1850--2000 CE relative to the 1950--1980 CE baseline.}
+% \label{fig:si_ohc_zanna}
+% \end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.7\textwidth]{FigureS9.pdf}
+\caption[Figure S2]{\textbf{Spatial correlation between Group 4 reconstructed upper-2000 m ocean heat content and Ref.~\cite{wu2025energybudget}.} The map shows the gridpoint correlation between the Group 4 upper-2000 m ocean heat content reconstruction in this study and the corresponding reconstruction from Ref.~\cite{wu2025energybudget} from 1880 to 2000.}
+\label{fig:si_ohc_wu_corr}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{FigureS10.pdf}
+\caption[Figure S3]{\textbf{Comparison of 1880--2000 CE upper-2000 m ocean heat content trends in this study and Ref.~\cite{wu2025energybudget}.} The left panel shows the Group 4 trend reconstructed in this study and the right panel shows the corresponding trend from Ref.~\cite{wu2025energybudget}. Hatched regions denote grid cells that pass the significance test described in Supplementary section~\ref{sec:si_trend_sig}.}
+\label{fig:si_ohc_wu_trend_compare}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=0.7\textwidth]{FigureS11.pdf}
+\caption[Figure S4]{\textbf{Linear trend in Group 4 upper-2000 m ocean heat content across the Medieval Warm Period to Little Ice Age transition.} Spatial pattern of the upper-2000 m ocean heat content linear trend over the interval spanning the Medieval Warm Period to the Little Ice Age in Group 4. Hatched regions denote grid cells that pass the significance test described in Supplementary section~\ref{sec:si_trend_sig}.}
+\label{fig:si_ohc_mwp_lia_trend}
+\end{figure}
+
+\begin{figure}[p]
+\centering
+\includegraphics[width=\textwidth]{FigureS3.pdf}
+\caption[Figure S5]{\textbf{Comparison of reconstructed upper-2000 m ocean heat content with an external reconstruction.} The G4 ocean heat content anomaly is compared with the product derived from Ref.~\cite{gebbie2019little}. The amplitude implied by Ref.~\cite{gebbie2019little} is approximately an order of magnitude larger than the reconstruction presented here.}
+\label{fig:si_ohc_external}
+\end{figure}
+
+% \begin{figure}[p]
+% \centering
+% \includegraphics[width=\textwidth]{FigureS4.pdf}
+% \caption[Figure S6]{\textbf{Comparison of reconstructed global mean temperature with geothermal and instrumental estimates.} The reconstructed GMT median in G4 is compared with Berkeley Earth \cite{rohde2020berkeley} and the GST\_PPIT reconstruction  \cite{cuestaValero2021longterm}. The shaded envelope denotes the intermodel spread. The correlation with Berkeley Earth is 0.93, and the correlation with GST\_PPIT is 0.85.}
+% \label{fig:si_gmt_external}
+% \end{figure}
+
+% \begin{figure}[p]
+% \centering
+% \includegraphics[width=\textwidth]{FigureS5.pdf}
+% \caption[Figure S6]{\textbf{Independent verification using the coefficient of efficiency (CE).} Same format as the main-text independent-verification figure, but with the correlation metric replaced by CE.}
+% \label{fig:si_ce_verification}
+% \end{figure}
+
+% \begin{figure}[p]
+% \centering
+% \includegraphics[width=\textwidth]{FigureS6.pdf}
+% \caption[Figure S7]{\textbf{Frequency-dependent verification of held-out PAGES2k proxies over 1000--2000 CE.} (a) 50-year low-pass correlation for G2 versus G1. (b) 50-year high-pass correlation for G2 versus G1. (c) Low-pass coefficient of efficiency (CE) for G2 versus G1. (d) 50-year high-pass CE for G2 versus G1. Frequency separation is performed with a 50-year Butterworth filter, so the low-pass diagnostics reflect variability longer than 50 years and the high-pass diagnostics reflect variability shorter than 50 years.}
+% \label{fig:si_frequency_verification}
+% \end{figure}
+
+% \begin{figure}[p]
+% \centering
+% \includegraphics[width=\textwidth]{FigureS2.pdf}
+% \caption[Figure S7]{\textbf{Comparison of reconstructed global mean temperature with external reconstructions.} This study is compared with Ref.\cite{osman2021globally} and Ref.\cite{erb2022reconstructing}. Shaded envelopes denote reported uncertainty ranges.}
+% \label{fig:si_gmt_reconstructions}
+% \end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure14A.pdf}
+\caption[Figure S6]{\textbf{Pairwise comparisons of global mean temperature and upper-2000-m ocean heat content across proxy-assimilation groups, part A.} Each row shows one pairwise comparison between two reconstruction groups. Left panels show 30-year low-pass-filtered global mean temperature (GMT) anomalies, and right panels show 30-year low-pass-filtered upper-2000-m ocean heat content anomalies, computed as OHC0--300 + OHC300--2000. The five groups are G1 = PAGES2k only, G2 = PAGES2k + boreholes, G3 = PAGES2k + Temp12k, G4 = PAGES2k + Temp12k + boreholes, and G5 = Temp12k only (\(J_m=1\)). Correlation coefficients for each pair are shown in the panel corners. All anomalies are referenced to the 0--2000 CE climatology, and the Roman Warm Period (RWP), Medieval Warm Period (MWP), and Little Ice Age (LIA) are indicated.}
+\label{fig:figure14a}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure14B.pdf}
+\caption[Figure S7]{\textbf{Pairwise comparisons of global mean temperature and upper-2000-m ocean heat content across proxy-assimilation groups, part B.} Continued from Fig.~\ref{fig:figure14a}.}
+\label{fig:figure14b}
+\end{figure}
+
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{FigureS14.pdf}
+\caption[Figure S8]{\textbf{Borehole assimilation improves agreement with the WAIS Divide borehole reconstruction and modifies the Antarctic LIA temperature pattern.} (a) Reconstructed WAIS Divide temperature anomalies for G1 = PAGES2k only and G2 = PAGES2k + boreholes, shown as 60-year rolling means of the nearest-gridpoint surface-temperature anomaly referenced to the 0--2000 CE climatology. The borehole-based reconstruction of Orsi et al.\ (2012) \cite{orsi2012little} is shown in red, with dashed lines indicating \(\pm 1.5\sigma\). The Medieval Warm Period (MWP) and Little Ice Age (LIA) are highlighted. (b) Antarctic-centered map of the LIA surface-temperature difference pattern, defined as G2 minus G1 for the 1400--1700 CE mean relative to the 0--2000 CE climatology. The red marker denotes the WAIS Divide site. (c) Root-mean-square error (RMSE) of the reconstructed borehole profile relative to the WAIS Divide borehole constraint for G1 and G2.}
+\label{fig:siorsi_borehole_wais}
+\end{figure}
+
+
+
+\begin{table}[p]
+\centering
+\caption[Table S3]{\textbf{Summary of the five reconstruction groups analyzed in the main text.} The experiment design isolates the effect of adding low-frequency and long-memory proxy information and includes a Temp12k-only experiment for Holocene-scale sensitivity tests.}
+\label{tab:si_experiments}
+\begin{tabularx}{\textwidth}{llllY}
+\toprule
+Group & PAGES2k & Temp12k & Boreholes & Purpose \\
+\midrule
+G1 & Yes & No & No & Baseline Common Era reconstruction \\
+G2 & Yes & No & Yes & Isolate borehole long-memory constraints \\
+G3 & Yes & Yes & No & Isolate Temp12k low-frequency constraints \\
+G4 & Yes & Yes & Yes & Combined multiscale reconstruction \\
+G5 & No & Yes & No & Temp12k-only Holocene and \(J_m\) sensitivity tests \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\FloatBarrier
+
+% \section{Links to Main Text}
+
+% This SI is intended to support the main manuscript in the following ways:
+
+% \begin{itemize}
+% \item Section~\ref{sec:si_methods} supports the weak-constraint 4D-Var formulation in the Results and Materials and Methods sections.
+% \item Section~\ref{sec:si_validation} supports the validation discussion and robustness claims.
+% \item Figures S1--S3 and Tables S1--S2 provide visual and tabular detail that can be cited directly from the main manuscript.
+% \end{itemize}
+
+% \section{Supplementary Data Availability}
+
+% Supporting scripts, supplementary figures, and any extended tables associated with this SI document are expected to be organized in the same project repository as the main manuscript. Final repository and archival details can be inserted here before submission.
+
+\clearpage
+\bibliography{references}
+\bibliographystyle{sciencemag}
+\end{document}

@@ -1,0 +1,27 @@
+# Python/cache
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Job output and logs
+*.o[0-9]*
+*.log
+log.txt
+log_recon.txt
+cost_history.png
+
+# Large/generated analysis outputs
+Final/res/
+*.nc
+*.zarr/
+
+# Generated pseudo-proxy products
+pseudo_proxy/*/
+!pseudo_proxy/README.md
+!pseudo_proxy/generate_pseudo_proxies.py
+
+# External reference repositories
+external/SedPSM/
+
+# Local environment clutter
+.DS_Store

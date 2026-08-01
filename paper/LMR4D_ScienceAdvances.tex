@@ -1,0 +1,290 @@
+% LMR4D_ScienceAdvances.tex
+% Converted from the PNAS manuscript to the AAAS Science-family LaTeX format.
+% The template source is saved in template_source/science_template.tex.
+
+\documentclass[12pt]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{newtxtext,newtxmath}
+\usepackage{graphicx}
+\usepackage[letterpaper,margin=1in]{geometry}
+\linespread{1.5}
+\frenchspacing
+\renewenvironment{abstract}{\quotation}{\endquotation}
+\date{}
+\renewcommand\refname{References and Notes}
+\makeatletter
+\renewcommand{\fnum@figure}{\textbf{Figure \thefigure}}
+\renewcommand{\fnum@table}{\textbf{Table \thetable}}
+\makeatother
+\usepackage{scicite}
+\usepackage{url}
+\usepackage{amsmath,bm}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{xr-hyper}
+\usepackage{hyperref}       % hyperlinks
+\hypersetup{
+colorlinks,
+linkcolor={red!50!black},
+citecolor={blue!50!black},
+urlcolor={blue!80!black}
+}
+% scicite does not create hyperref citation links, so color citation
+% numbers explicitly to match the hyperlink color scheme.
+\renewcommand{\citeleft}{\textcolor{blue!50!black}{(}}
+\renewcommand{\citeright}{\textcolor{blue!50!black}{)}}
+\renewcommand{\citeform}[1]{\textcolor{blue!50!black}{#1}}
+\graphicspath{{final_figures_package/}}
+\externaldocument[si:]{LMR4D_ScienceAdvances_SI}
+
+\newcommand{\state}{\mathbf{x}}
+\newcommand{\obs}{\mathbf{y}}
+\newcommand{\Bk}{\mathbf{B}}
+\newcommand{\Qk}{\mathbf{Q}}
+\newcommand{\Rk}{\mathbf{R}}
+
+\def\scititle{
+Multiscale proxy data assimilation using weak-constraint 4D-Var
+}
+\title{\bfseries \boldmath \scititle}
+
+\author{
+Zilu~Meng$^{1\ast}$,
+Gregory~J.~Hakim$^{1}$,
+Julien~Emile-Geay$^{2}$,
+Eric~J.~Steig$^{3,1}$, \\
+Tanaya~Gondhalekar$^{2}$\and
+\small$^{1}$Department of Atmospheric and Climate Science, University of Washington, Seattle, WA 98195, USA.\and
+\small$^{2}$Department of Earth Sciences, University of Southern California, Los Angeles, CA 90089, USA.\and
+\small$^{3}$Department of Earth and Space Sciences, University of Washington, Seattle, WA 98195, USA.\and
+\small$^\ast$Corresponding author. Email: zilumeng@uw.edu
+}
+
+\begin{document}
+\maketitle
+
+
+\begin{abstract} \bfseries \boldmath
+Paleoclimate archives record climate on different temporal clocks, from seasonally resolved proxies to multicentennial borehole temperature profiles, making them difficult to combine in a single physically consistent reconstruction. Here we develop Last Millennium Reanalysis 4D-Var (LMR4D), a coupled weak-constraint data-assimilation framework that optimizes a seasonal time step climate trajectory while explicitly estimating model error. LMR4D assimilates PAGES2k, Temp12k, and borehole observations within one variational objective. As a demonstration, we reconstruct Common Era global mean temperature and upper-2000-m ocean heat content from primarily surface-temperature-sensitive proxy evidence. The reconstruction agrees with independent historical estimates and places recent upper-ocean warming on the high side of late Common Era variability. Borehole assimilation helps reconcile long-memory geothermal constraints with annually resolved proxy information and modifies Little Ice Age temperature and ocean-heat-content patterns. Temp12k-only experiments further show that the framework can assimilate decadal-to-millennial proxy constraints over the Holocene when the model-error weight is adjusted. Held-out verification supports the added multiscale constraints without degrading annual-scale skill. LMR4D therefore provides a general framework for reconstructing physically consistent climate trajectories from multiscale proxy evidence.
+\end{abstract}
+
+\noindent
+
+Paleoclimate reconstruction is fundamentally a problem of combining incomplete observations across time. Instrumental records resolve recent climate change in detail, but they are too short to characterize long-term variability, long climate memory, or the preindustrial range of slow coupled variables. Paleoclimate archives extend the record far beyond the instrumental era, yet they do not observe the climate system on a common clock. Tree rings, corals, ice cores, lake and marine sediments, pollen records, speleothems, and borehole temperature profiles differ in temporal resolution, seasonality, dating uncertainty, archive physics, and the climate variable they most directly sense \cite{bradley1999paleoclimatology,national2007surface,christiansen2017challenges,IPCC_AR6_SYR_SPM_2023}. A reconstruction method must therefore solve more than a sparse-data problem: it must combine observations whose temporal footprints and physical meanings are different.
+
+This heterogeneity is evident in the proxy networks used here. PAGES2k provides a dense Common Era collection of temperature-sensitive proxy records, many of which are seasonally to decadally resolved and well suited to estimating surface-temperature variability over the past two millennia \cite{pages2k2017global}. Temp12k extends the target window to the Holocene and emphasizes multidecadal to millennial-scale temperature information \cite{kaufman2020global}. Borehole temperature profiles occupy a different observational regime altogether: surface-temperature anomalies diffuse downward into the subsurface, so a present-day borehole profile contains an integrated thermal memory of past surface change rather than a direct observation of climate at one time \cite{huang2000temperature,orsi2012little}. These archives are therefore complementary, but they cannot be combined optimally by treating every proxy as an observation of the same instantaneous climate state. 
+
+Paleoclimate data assimilation offers a principled way to combine proxy evidence with climate-model physical constraints. The Last Millennium Reanalysis (LMR) framework demonstrated that data assimilation can reconstruct spatially complete climate fields from sparse proxy networks and can estimate variables not directly observed by the proxies \cite{hakim2016last,tardif2019last}. Later work improved coupled-state estimation and temporal consistency \cite{perkins2021coupled,meng2025coupled}. Most paleoclimate data-assimilation systems, however, remain closest to short-window filtering: observations are related primarily to a climate state at or near a single analysis time \cite{tardif2019last,perkins2021coupled,meng2025coupled}. That design is powerful for seasonally and annually resolved proxy networks, but it is not naturally matched to long-memory observations, long-time-averaged targets, or proxy system models whose sensitivities depend on the trajectory itself.
+
+Four-dimensional variational assimilation (4D-Var) optimizes a dynamically consistent model trajectory by using observations distributed over an assimilation window, rather than assimilating observations independently at individual times \cite{LeDimetTalagrand1986,TalagrandCourtier1987,Courtier1994}. In its standard strong-constraint form, 4D-Var assumes a perfect model over the assimilation window and primarily adjusts the initial condition to minimize the mismatch between the model trajectory and observations \cite{Lorenc2003}. This formulation implicitly attributes trajectory errors to uncertainties in the initial state and observations, while neglecting model error during the assimilation window. Weak-constraint 4D-Var relaxes this assumption by including model-error or model-bias terms in the control vector, thereby allowing the assimilation system to represent imperfections in the model evolution \cite{tremoletAccountingImperfectModel2006}. This distinction is particularly important for paleoclimate applications because long climate integrations and reduced-order emulators can exhibit drift, structural biases, and model-dependent low-frequency variability, especially in the ocean \cite{o2016scenario}. Without accounting for such errors, the assimilation may compensate for persistent model deficiencies through unrealistic changes to the initial condition, whereas weak-constraint 4D-Var provides a more flexible framework for separating initial-state uncertainty from errors in model evolution.
+
+Here we develop Last Millennium Reanalysis 4D-Var (LMR4D), a coupled weak-constraint data-assimilation framework for multiscale proxy reconstruction. LMR4D uses a reduced-order ocean-atmosphere-sea-ice emulator as the dynamical prior and optimizes a complete climate trajectory while explicitly estimating model-error increments. The same variational objective can assimilate PAGES2k, Temp12k, and borehole observations through their respective observation operators. Because the state vector is coupled, surface-temperature-sensitive proxy information can also inform unobserved variables through atmosphere-ocean-sea-ice covariance structure. The method is therefore designed not only to reconstruct surface temperature, but also to infer slow coupled variables that are poorly observed directly.
+
+Upper-ocean heat content (OHC) provides a stringent demonstration of this capability. OHC is a key measure of the climate system's energy state, integrates forcing over long timescales, and adjusts more slowly than near-surface temperature. Modern observational products constrain recent ocean warming \cite{zannaGlobalReconstructionHistorical2019a,ishii2017accuracy}, but they do not resolve the full range of Common Era variability. Existing CE OHC estimates have used ocean inverse methods or Green's-function propagation of surface-temperature histories into the ocean interior \cite{gebbie2019little,zannaGlobalReconstructionHistorical2019a,wu2025energybudget}. LMR4D instead assimilates multiscale proxy observations directly into a coupled evolving trajectory and diagnoses OHC from that trajectory.
+
+We use LMR4D to ask four linked questions. First, can a weak-constraint trajectory framework combine seasonally to annually resolved, low-frequency, and long-memory proxy archives in one reconstruction? Second, can surface-temperature-sensitive proxy information recover physically plausible Common Era GMT and upper-2000-m OHC? Third, how unusual are recent OHC trends relative to reconstructed late Common Era variability? Fourth, do long-memory boreholes and low-frequency Temp12k observations add independent information without degrading annual-scale proxy skill? The results below treat OHC as a demanding application of the framework, while the broader contribution is a general method for multiscale paleoclimate data assimilation.
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure1.pdf}
+\caption{\textbf{Multiscale weak-constraint 4D-Var framework for reconstructing past climate trajectories.} (a) The reconstruction is carried out over a long assimilation window extending from 12{,}000 BCE to 2000 CE. Within this window, the climate trajectory is propagated with model dynamics of the form $\state_{k+1}=\mathbf{G}\state_k+\mathbf{n}_k$, and proxy information with different temporal resolutions is assimilated jointly, including annual records such as tree rings, multidecadal archives such as ice cores and pollen, and multicentennial archives such as boreholes. Because the full trajectory is optimized at once, proxy observations with heterogeneous timescales can all inform the same dynamically consistent solution. (b) The control vector consists of the initial condition ($\state_0$) and the sequence of model-error increments ($\mathbf{n}_k$). The optimized solution is obtained by minimizing a cost function that balances three terms: the initial-condition constraint, the model-error penalty, and the observation misfit. This weak-constraint formulation seeks a trajectory that remains dynamically plausible while also fitting the proxy evidence, yielding an optimized reconstruction through the model dynamics.}
+\label{fig:framework}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure2.pdf}
+\caption{\textbf{The assimilated proxy networks and their temporal resolutions.} (a) PAGES2k \cite{pages2k2017global} sites. (b) Temp12k \cite{kaufman2020global} sites. (c) Borehole sites \cite{cuestaValero2021longterm}. (d) Temporal coverage of PAGES2k records. (e) Temporal coverage of Temp12k records. (f) Temporal distribution of borehole sites. Together these panels show that annually resolved, low-resolution, and long-memory archives sample different parts of the climate spectrum and therefore provide complementary information for reconstructing low-frequency ocean heat content.}
+\label{fig:proxy_network}
+\end{figure}
+
+\section*{Results}
+
+
+LMR4D is designed to assimilate proxy observations with different temporal footprints in one coupled trajectory optimization (Fig.~\ref{fig:framework}). The reconstruction is performed on a seasonal grid using reduced-order emulators trained from five model simulations (SI Section~\ref{si:sec:si_lim_training} and Table~\ref{si:tab:si_models}). We compare five reconstruction groups that differ only in the proxy classes admitted to the variational objective: PAGES2k only (G1), PAGES2k plus boreholes (G2), PAGES2k plus Temp12k (G3), PAGES2k plus Temp12k plus boreholes (G4), and Temp12k only (G5; Table~\ref{si:tab:si_experiments}). These experiments isolate the roles of annually resolved information, low-frequency temperature targets, and long-memory borehole profiles. The proxy networks also sample different parts of the temporal spectrum and different regions of the globe (Fig.~\ref{fig:proxy_network}), which is precisely the setting for which a trajectory-based weak-constraint method is useful.
+
+Pairwise comparisons among the reconstruction groups further show how the different proxy classes affect the inferred Common Era trajectory (Figs.~\ref{si:fig:figure14a} and \ref{si:fig:figure14b}). Reconstructions that include PAGES2k share very similar GMT evolution, with pairwise correlations generally exceeding 0.95, indicating that adding boreholes or Temp12k does not substantially alter the main surface-temperature phasing over CE. The corresponding OHC comparisons are also highly correlated for G1--G4, but show larger amplitude differences, especially when boreholes are included, consistent with OHC being more sensitive to low-frequency constraints. In contrast, the Temp12k-only reconstruction (G5) has substantially lower correlations with the PAGES2k-constrained groups ($R$ is around $0.5$), indicating that Temp12k captures broad low-frequency structure but does not replace the higher-resolution Common Era constraints provided by PAGES2k. These comparisons support the interpretation that LMR4D combines complementary information across timescales rather than allowing any single proxy class to dominate the reconstruction.
+
+The combined G4 reconstruction provides the main Common Era demonstration of the framework. From 500 BCE to 2000 CE, reconstructed global mean temperature (GMT) and upper-2000-m OHC both show coherent low-frequency variability, including warm conditions during the Roman Warm Period and Medieval Warm Period and colder conditions during the Little Ice Age (Fig.~\ref{fig:figuref1a}). Over the instrumental era, reconstructed GMT agrees closely with Berkeley Earth \cite{rohde2020berkeley} ($R=0.93$), and over the last four centuries it is also consistent with the geothermal reconstruction of Ref.~\cite{cuestaValero2021longterm}. The OHC reconstruction is necessarily more indirect because the assimilated proxies primarily constrain surface climate, but its late historical evolution is broadly consistent in magnitude and trend with independent estimates based on historical ocean reconstruction and energy-budget methods \cite{zannaGlobalReconstructionHistorical2019a,wu2025energybudget}. A spatial comparison with Wu et al.~\cite{wu2025energybudget} shows strong positive correlations over the Southern Ocean and the South Pacific, Indian, and South Atlantic sectors, but weaker correlations over the North Atlantic and North Pacific (Fig.~\ref{si:fig:si_ohc_wu_corr}). These regional differences are consistent with the corresponding trend comparison: the two products show more similar warming trends across the Southern Ocean and southern basins, but less consistent trends in the North Atlantic and North Pacific (Fig.~\ref{si:fig:si_ohc_wu_trend_compare}). This agreement indicates that the coupled covariance structure can transmit surface-temperature-sensitive proxy information into slow oceanic variables in a dynamically constrained way, while also highlighting regional uncertainties in historical OHC reconstruction.
+
+The reconstructed historical OHC trend is large relative to late Common Era variability (Fig.~\ref{fig:figuref2}). We estimate the distribution of 130-year linear trends from sliding windows over 500 BCE to 1870 CE and compare that distribution with the 1870--2000 trend. The modern trend in the G4 reconstruction lies on the high side of the preindustrial trend distribution and is broadly consistent with the historical estimates of Refs.~\cite{zannaGlobalReconstructionHistorical2019a,wu2025energybudget}. Although the G4 historical trend may be underestimated relative to some observationally based estimates, the uncertainty range still overlaps with the estimate of Wu et al.~\cite{wu2025energybudget}. One possible contributor is the sharp decline in proxy availability after 1990 CE (Fig.~\ref{fig:proxy_network}d), which weakens late twentieth-century constraints. Another possibility is that the linear LIM approximation may not fully capture nonlinear ocean adjustment under modern forcing, leading to an underestimate of some aspects of the OHC response. These explanations require further investigation and targeted sensitivity tests. Nevertheless, our reconstruction is closer to the OHC estimates of Refs.~\cite{zannaGlobalReconstructionHistorical2019a,wu2025energybudget} than to that of Ref.~\cite{gebbie2019little}, which may reflect the advantage of directly assimilating multiscale proxy information into a coupled evolving trajectory rather than inferring OHC solely from a prescribed surface-temperature history. The comparison with Ref.~\cite{gebbie2019little} (Fig.~\ref{si:fig:si_ohc_external}) also highlights remaining uncertainty in multicentennial OHC amplitude over the Common Era: that reconstruction implies substantially larger variability, likely reflecting differences in boundary forcing assumptions, circulation constraints, and the way surface anomalies are propagated into subsurface heat storage.
+
+Another interesting feature emerges when comparing the OHC pattern associated with the MWP-to-LIA transition with the pattern of modern ocean warming. The MWP-to-LIA OHC change is more pronounced in the North Pacific (Fig.~\ref{si:fig:si_ohc_mwp_lia_trend}), whereas the modern OHC increase has a different spatial structure. One possible explanation is the difference in external forcing: the MWP-to-LIA transition was influenced by a different combination of external forcings, including volcanic forcing, whereas modern warming is dominated by increasing greenhouse gases. Because these forcings differ in spatial structure, seasonality, and the way they project onto ocean circulation, they can produce different OHC response patterns. This contrast suggests that different forcing mechanisms may generate distinct modes of ocean heat-content change, which is important for interpreting past climate variability and for understanding how future ocean heat uptake may differ from preindustrial variability.
+
+The clearest demonstration of long-memory proxy information comes from the borehole experiments. Comparing G2 (PAGES2k plus boreholes) with the PAGES2k-only baseline G1 shows that borehole assimilation produces a modest additional cooling in global mean temperature during the Little Ice Age (LIA), about 0.04 K, but a much larger response in upper-2000-m OHC, about $-0.33\times10^{8}$ J m$^{-2}$, a non-negligible fraction of the modern OHC increase (Fig.~\ref{fig:figure5b}). This stronger OHC response is consistent with the role of boreholes as long-memory constraints: because borehole profiles integrate surface-temperature history over decades to centuries, they are especially informative for slow variables such as ocean heat storage. The G2 minus G1 LIA pattern also shows that the borehole influence is neither purely local nor spatially uniform. The additional cooling has a La Niña-like structure and reaches its largest amplitude over western Antarctica, a region where no borehole records are assimilated in our experiments because we only assimilate terrestrial boreholes from Ref.~\cite{cuestaValero2021longterm}. However, an independent ice-core borehole record from western Antarctica \cite{orsi2012little} provides an out-of-sample check. When the reconstructed temperature histories are passed through the borehole forward model at that site, the RMSE decreases from 0.052 K in G1 to 0.045 K in G2 (see Fig.~\ref{si:fig:siorsi_borehole_wais}). This improvement indicates that assimilating boreholes makes the LIA temperature reconstruction more consistent with an independent long-memory constraint, supporting the interpretation that the large-scale cooling is not simply an overfit to local borehole information. It also helps reconcile earlier differences between borehole-based reconstructions, which tend to imply cooler low-frequency temperatures, and reconstructions based primarily on annually resolved natural proxies.
+
+Independent verification further tests whether the added proxy classes contribute useful information rather than simply increasing reconstruction flexibility. We withhold 20\% of records from each proxy family and repeat the withholding experiment 20 times. Adding boreholes does not degrade correlation skill against withheld PAGES2k records over 1000--2000 CE, and adding Temp12k does not degrade PAGES2k skill over either 1000--2000 CE or 0--1000 CE (Fig.~\ref{fig:figure6a}). Thus, multiscale assimilation does not sacrifice skill for annually resolved proxies while adding constraints from archives with different temporal footprints. The strongest improvement occurs in the borehole validation: assimilating PAGES2k already reduces held-out borehole RMSE relative to the zero-proxy case, and adding boreholes further reduces the error. These results indicate that boreholes provide additional low-frequency information rather than merely increasing the flexibility of the reconstruction. Overall, the verification supports the central interpretation that multiscale assimilation adds physically meaningful constraints, especially at low frequencies, without degrading annual-scale proxy skill.
+
+Finally, the Temp12k experiments (G5) test whether the weak-constraint 4D-Var framework can assimilate proxy information across a much broader range of temporal resolutions. Temp12k records span decadal to millennial timescales, making them a useful test case for multiscale assimilation beyond the annually resolved Common Era setting. In the Temp12k-only reconstructions, the model-error weight \(J_m\) controls the balance between the reduced-order model prior and the low-frequency proxy constraints (Fig.~\ref{fig:figures12}). Because the LIM prior is trained mainly on last-millennium simulations, it may not fully represent Holocene-scale dynamics; reducing \(J_m\) therefore lowers the effective weight of the model prior and allows the optimized trajectory to respond more strongly to the Temp12k observations. As \(J_m\) decreases, the reconstructed GMT range expands and remains broadly consistent with existing Holocene reconstructions, including the 8.2 ka event and the overall amplitude of Holocene temperature variability. These results show that LMR4D can assimilate proxy records with strongly heterogeneous temporal resolutions, while also demonstrating that Holocene-scale applications require careful tuning of the model-error weight when the dynamical prior is trained primarily on last-millennium simulations.
+
+\begin{figure}
+\centering
+\includegraphics[height=0.65\textheight,keepaspectratio]{FigureF1A.pdf} % do not change it
+\caption{\textbf{Reconstructions and external verification for global mean temperature and upper-2000-m ocean heat content.} (a) Reconstructed global mean temperature (GMT) anomaly from 500 BCE to 2000 CE. Shading indicates the 90\% range across the five model-based reconstructions, and the red curve shows the 50-year low-pass-filtered series. Anomalies are referenced to the 0--2000 CE climatology. (b) Comparison with Berkeley Earth \cite{rohde2020berkeley} and the geothermal reconstruction of Cuesta-Valero et al.\ \cite{cuestaValero2021longterm}. (c) Reconstructed upper-2000-m ocean heat content anomaly, computed as OHC0--300 + OHC300--2000. (d) Comparison with external reconstructions from Zanna et al.\ \cite{zannaGlobalReconstructionHistorical2019a}, Gebbie et al.\ \cite{gebbie2019little}, and Wu et al.\ \cite{wu2025energybudget}. Roman Warm Period (RWP), Medieval Warm Period (MWP), and Little Ice Age (LIA) intervals are marked in (a) and (c).}
+\label{fig:figuref1a}
+\end{figure}
+
+\begin{figure}
+\centering
+\includegraphics[width=0.8\textwidth]{FigureF2.pdf}
+\caption{\textbf{Modern upper-2000-m ocean heat-content trends are large relative to the late Common Era distribution of 130-year trends.} Histogram shows the percentage distribution of all 130-year linear trends in the upper-2000-m ocean heat content reconstruction, computed over sliding windows from 500 BCE to 1870 CE. The black curve shows a Gaussian fit to the CE trend distribution. Colored vertical lines indicate the 1870--2000 CE linear trend in upper-2000-m ocean heat content for this study, Gebbie et al.\ \cite{gebbie2019little}, Zanna et al.\ \cite{zannaGlobalReconstructionHistorical2019a}, and Wu et al.\ \cite{wu2025energybudget}. Horizontal error bars denote uncertainty ranges for this study, Zanna et al.\ \cite{zannaGlobalReconstructionHistorical2019a}, and Wu et al.\ \cite{wu2025energybudget}.}
+\label{fig:figuref2}
+\end{figure}
+
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure5B.pdf}
+\caption{\textbf{Borehole assimilation modifies both the long-term evolution and the LIA spatial patterns of temperature and ocean heat content.} (a) 30-year rolling mean global mean temperature (GMT) anomaly for G1 = PAGES2k only and G2 = PAGES2k + boreholes. (b) 30-year rolling mean upper-2000-m ocean heat content anomaly for the same two groups. In (a) and (b), anomalies are referenced to the 0--2000 CE climatology, and the Roman Warm Period (RWP), Medieval Warm Period (MWP), and Little Ice Age (LIA) are indicated. (c) LIA surface-temperature difference pattern, defined as G2 minus G1 for the 1400--1700 CE mean relative to the 0--2000 CE climatology. (d) LIA upper-2000-m ocean heat-content difference pattern, also defined as G2 minus G1 for the 1400--1700 CE mean relative to the 0--2000 CE climatology.}
+\label{fig:figure5b}
+\end{figure}
+
+
+
+\begin{figure}
+\centering
+\includegraphics[width=\textwidth]{Figure6A.pdf}
+\caption{\textbf{Independent verification against withheld proxies.} Histograms show reconstruction skill evaluated only against proxy records excluded from assimilation. (a) Correlation between reconstructed and withheld PAGES2k proxy values for G2 (PAGES2k + boreholes) versus G1 (PAGES2k only) over 1000--2000 CE. (b) Correlation between reconstructed and withheld PAGES2k proxy values for G3 (PAGES2k + Temp12k) versus G1 (PAGES2k only) over 1000--2000 CE. (c) Correlation between reconstructed and withheld PAGES2k proxy values for G3 (PAGES2k + Temp12k) versus G1 (PAGES2k only) over 0--1000 CE. (d) Root-mean-square error (RMSE) against withheld borehole profiles for G2 versus G1. Dashed vertical lines indicate the mean of each distribution; the dotted vertical line in correlation panels marks zero correlation. G1 = PAGES2k only, G2 = PAGES2k + boreholes, and G3 = PAGES2k + Temp12k.}
+\label{fig:figure6a}
+\end{figure}
+
+
+\begin{figure}
+\centering
+\includegraphics[width=0.9\textwidth]{FigureS12.pdf}
+\caption{\textbf{Sensitivity of Temp12k-only global mean temperature reconstructions to the model-error weight \(J_m\).} Curves show reconstructed global mean temperature (GMT) anomalies for Temp12k-only experiments with different values of \(J_m\). For each \(J_m\), the plotted curve is the median across the available model-based reconstructions, and shading indicates \(\pm 1\) standard deviation across available models. All series are referenced to the \(-6000\) to \(0\) CE climatology and smoothed with a 120-year low-pass filter. External temperature reconstructions from Osman et al.\ \cite{osman2021globally} and Erb et al.\ \cite{erb2022reconstructing} are shown for comparison, with shading indicating their reported uncertainty ranges. The 8.2 ka event is highlighted. The correlation is computed between the median Temp12k-only reconstruction with \(J_m=0.005\) and the Osman et al.\ \cite{osman2021globally}, Erb et al.\ \cite{erb2022reconstructing} reconstruction over the same period.}
+\label{fig:figures12}
+\end{figure}
+
+
+
+\section*{Discussion}
+
+
+LMR4D provides a trajectory-level framework for paleoclimate data assimilation across archives that operate on different temporal clocks. Its main methodological advance is to combine a weak-constraint 4D-Var formulation with a coupled seasonal reduced-order emulator, so that observations with seasonal, annual, multidecadal, and multicentennial sensitivities can constrain the same evolving climate trajectory. This structure differs from filtering approaches that assimilate observations mainly at individual analysis times. In LMR4D, the control vector contains both the initial state and model-error increments, allowing the reconstruction to remain dynamically guided while still departing from an imperfect prior when the proxy evidence requires it. This is especially important for paleoclimate applications, where the model prior may contain drift, structural bias, or low-frequency behavior that is not appropriate over Common Era or Holocene windows.
+
+The Common Era OHC reconstruction illustrates the scientific value of this framework. Upper-2000-m OHC is not directly observed by the assimilated proxy network, yet the coupled state allows surface-temperature-sensitive proxy information to inform slow oceanic variables through atmosphere-ocean-sea-ice covariance structure. The G4 reconstruction produces a historical OHC evolution that is broadly consistent with recent estimates from ocean reconstruction and energy-budget methods, and its 1870--2000 trend lies on the high side of the late Common Era trend distribution. Spatial comparisons with Ref.~\cite{wu2025energybudget} show stronger agreement in the Southern Ocean and southern basins than in the North Atlantic and North Pacific, emphasizing that the framework can recover coherent large-scale ocean heat uptake while also revealing regional uncertainties. The contrast with Ref.~\cite{gebbie2019little}, which implies much larger multicentennial OHC variability, further shows that Common Era ocean heat storage remains sensitive to assumptions about circulation constraints, surface forcing, and the way surface anomalies are communicated to the subsurface ocean.
+
+The borehole experiments demonstrate the value of assimilating proxy memory explicitly. Boreholes are not simply additional sites; they provide integrated constraints on surface-temperature history over decades to centuries. Their inclusion slightly cools LIA global mean temperature but produces a much larger response in upper-2000-m OHC, consistent with the expectation that long-memory archives should be especially informative for slow climate variables. The resulting LIA pattern is also spatially coherent and extends away from assimilated borehole locations, including a western Antarctic cooling signal that is independently supported by an ice-core borehole record \cite{orsi2012little}. This result helps reconcile a long-standing difference between borehole-based reconstructions, which tend to imply cooler low-frequency temperatures, and reconstructions based mainly on annually resolved natural proxies. In the LMR4D framework, these differences are not treated as competing reconstructions but as complementary constraints on a coupled climate trajectory.
+
+The Temp12k experiments extend the same logic to longer timescales. Temp12k records span decadal to millennial resolutions, so they test whether the framework can assimilate low-frequency temperature information beyond the Common Era. The sensitivity to \(J_m\) shows that the balance between model prior and proxy information becomes central for Holocene-scale reconstruction. Lowering the model-error penalty reduces the effective weight of the last-millennium-trained LIM prior and allows a larger temperature range, while retaining broad consistency with existing Holocene reconstructions and events such as the 8.2 ka cooling. This behavior is useful rather than merely problematic: it makes the prior-data tradeoff explicit and shows where longer-window reconstructions require either different prior training, richer model-error structures, or both.
+
+Several limitations remain. The present implementation uses a linear reduced-order prior, a finite set of proxy classes, diagonal observation-error covariance, and simplified treatments of dating and temporal-resolution uncertainty. The modern OHC amplitude may be underestimated, possibly because proxy availability declines sharply after 1990 CE and because a linear LIM may not fully capture nonlinear ocean adjustment under strong modern forcing. The Holocene experiments also show that a prior trained mainly on last-millennium simulations may not fully represent longer-timescale dynamics or abrupt events. Future work should therefore test sensitivity to prior choice, model-error covariance, proxy calibration, age uncertainty, and nonlinear or state-dependent dynamics.
+
+Even with these caveats, LMR4D provides a flexible platform for reconstructing physically consistent climate trajectories from heterogeneous paleoclimate evidence. Because 4D-Var only requires an observation operator that maps a candidate trajectory into proxy space, the framework can naturally accommodate complex proxy forward models whose sensitivities depend on seasonality, archive physics, time averaging, or the full climate history. This opens a path toward assimilating more difficult archives, including sedimentary proxies, isotope-enabled records, accumulation- or diffusion-affected ice-core signals, and other nonlinear proxy system models \cite{dolman2018sedproxy}. The broader contribution is therefore not only a new Common Era OHC reconstruction, but a general weak-constraint, coupled, seasonal, and dynamically consistent framework for bringing diverse paleoclimate archives into a single reconstruction problem.
+
+\section*{Materials and Methods}
+\subsection*{Linear Inverse Model}
+
+The reconstruction requires a dynamical model or emulator that is inexpensive enough to optimize over very long windows, but still rich enough to retain the coupled covariance structure linking the atmosphere, upper ocean, and sea ice. We therefore use a linear inverse model (LIM) as the reduced-order emulator of climate evolution (Fig.~\ref{fig:framework}a). LIMs are estimated directly from lagged covariance statistics of a training ensemble and provide a compact stochastic approximation to coupled climate dynamics \cite{penland1993prediction,penland1994balance,perkinsLinearInverseModeling2020}. In the present application, the LIM is not intended to replace a full climate model; rather, it provides the dynamically consistent backbone on which the weak-constraint reconstruction is built.
+
+The reconstructed climate trajectory is represented in a reduced coupled state space derived from long climate-model integrations. Large-scale surface, sea-ice and upper-ocean variables are projected onto a truncated empirical orthogonal function (EOF) basis using Sacpy \cite{meng2023sacpy}, and the time-evolving state is represented by the corresponding principal-component amplitudes. The reduced state includes PCs for 2-meter air temperature, sea-surface temperature, ocean heat content in the upper 300 m (OHC0--300), ocean heat content over 300--2000 m (OHC300--2000), and Northern Hemisphere sea-ice concentration and thickness. Throughout the manuscript, upper-2000-m ocean heat content is diagnosed as $\mathrm{OHC}_{0\text{--}2000}=\mathrm{OHC}_{0\text{--}300}+\mathrm{OHC}_{300\text{--}2000}$. This reduced-order representation is designed to retain the dominant covariance structure of the coupled system while keeping the control dimension tractable over long assimilation windows. Separating OHC0--300 and OHC300--2000 allows the LIM to capture the different adjustment timescales of the upper and deeper ocean, which is important for reconstructing the slow evolution of ocean heat storage \cite{perkinsLinearInverseModeling2020}.
+
+The prior is not represented by a single LIM. Instead, we train a separate LIM for each parent climate-model product, so that the reconstruction draws on an ensemble of model-specific reduced-order dynamics. In this study, we use five parent products: the CESM Last Millennium Ensemble (LME), together with PMIP simulations from MPI-ESM-P (PMIP3), MPI-ESM1.2-LR (PMIP4), MRI-ESM2-0 (PMIP4), and CCSM4 (PMIP3). Each of these products yields its own LIM, for a total of five LIM priors. This design broadens the range of covariance structures available to the reconstruction and reduces reliance on any single model's initial condition, drift history, or low-frequency adjustment behavior. Before estimating each LIM, the corresponding parent trajectory is detrended so that unrealistically persistent drift or slow adjustment from initial-condition imbalance is not absorbed into the fitted linear dynamics. The full LIM derivation is given in SI Section~\ref{si:sec:si_lim_derivation}, and the state-vector construction, detrending procedure, and training-data summary are given in SI Section~\ref{si:sec:si_lim_training} and Table~\ref{si:tab:si_models}.
+
+The LIM is discretized on the same seasonal calendar used throughout the reconstruction, with four analysis steps per year corresponding to March--April--May (MAM), June--July--August (JJA), September--October--November (SON), and December--January--February (DJF). In discrete form,
+\begin{equation}
+\state_{k+1} = \mathbf{G}\state_k + \mathbf{n}_k,
+\label{eq:lim_dynamics}
+\end{equation}
+where $\state_k$ is the reduced climate state at analysis step $k$, $\mathbf{G}$ is the LIM propagator, and $\mathbf{n}_k \sim \mathcal{N}(0,\Qk)$ represents additive model error. The LIM therefore supplies both the deterministic linear dynamics and the stochastic model-error structure used in the weak-constraint formulation below. In practice, we run the reconstruction against an ensemble of LIM priors estimated from the multiple training products listed above, so that the data assimilation can draw on a broader range of dynamical behavior than any single reduced-order emulator alone.
+
+\subsection*{Weak-constraint 4D-Var implementation}
+
+The assimilation problem is formulated in weak-constraint four-dimensional variational form, in which both the initial state and the sequence of model-error increments are treated as unknowns and need to be optimized. Using the seasonal LIM grid defined above, the reconstruction is optimized directly as a seasonal trajectory rather than annualized after the fact. As illustrated in Fig.~\ref{fig:framework}b, the control vector contains the initial reduced state together with the sequence of model-error increments. Following the notation used in the SI Section \ref{si:sec:si_wc4dvar}, the control vector is $\mathbf{v}=(\state_0^{T},\mathbf{n}_0^{T},\mathbf{n}_1^{T},\ldots,\mathbf{n}_{K-1}^{T})^{T}$, where $\state_0$ is the initial reduced state and $\mathbf{n}_k$ are the additive model-error increments in Eq.~\ref{eq:lim_dynamics}. Each index $k$ denotes one seasonal analysis step. The model-error increments are spatially correlated through $\Qk$, but are assumed to be uncorrelated from one seasonal step to the next. The full trajectory follows from the recursive LIM dynamics, or equivalently from the linear transformation $\state=\mathbf{U}\mathbf{v}$ with
+\begin{equation}
+\mathbf{U}=
+\begin{pmatrix}
+\mathbf{I} & \mathbf{0} & \mathbf{0} & \cdots & \mathbf{0} \\
+\mathbf{G} & \mathbf{I} & \mathbf{0} & \cdots & \mathbf{0} \\
+\mathbf{G}^{2} & \mathbf{G} & \mathbf{I} & \cdots & \mathbf{0} \\
+\vdots & \vdots & \vdots & \ddots & \vdots \\
+\mathbf{G}^{K} & \mathbf{G}^{K-1} & \mathbf{G}^{K-2} & \cdots & \mathbf{I}
+\end{pmatrix},
+\end{equation}
+so that the initial state and all subsequent model-error increments determine a single dynamically consistent trajectory. Because the weak-constraint formulation treats future model-error increments as temporally independent, while still allowing spatial covariance within each increment through $\Qk$, the control-space prior covariance is compactly written as
+\begin{equation}
+\mathbf{B}_{v}=\operatorname{diag}\!\left(\mathbf{C}(0),\Qk,\Qk,\ldots,\Qk\right),
+\end{equation}
+with the stationary covariance $\mathbf{C}(0)$ in the first block and the discrete model-error covariance $\Qk$ in the remaining blocks, so explicit construction of the dense trajectory covariance in state space is avoided.
+
+The cost function can then be written in compact control-variable form and expanded directly into the initial-state, model-error, and observation terms, corresponding to the three-way balance sketched in Fig.~\ref{fig:framework}b:
+\begin{equation}
+\begin{aligned}
+J(\mathbf{v})
+&=
+\frac{1}{2}\mathbf{v}^{T}\mathbf{B}_{v}^{-1}\mathbf{v}
++ \frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\mathbf{R}^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right] \\
+&=
+\frac{1}{2}\state_0^{T}\mathbf{C}(0)^{-1}\state_0
++ \frac{1}{2}\sum_{k=0}^{K-1}\mathbf{n}_k^{T}\Qk^{-1}\mathbf{n}_k
++ \frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\mathbf{R}^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right].
+\end{aligned}
+\end{equation}
+Here $\mathbf{B}_{v}$ is the block-diagonal prior covariance in control space, $\mathbf{C}(0)$ is the stationary covariance of the reduced LIM state, $\Qk$ is the discrete model-error covariance, $\mathcal{H}$ denotes the collection of proxy observation operators, and $\Rk$ is the observation-error covariance. In this form the three-way balance among the initial-state constraint, model-error penalty, and proxy misfit is explicit, while the optimization remains computationally tractable over long assimilation windows.
+
+For sensitivity experiments, and in particular for the Temp12k-only experiments, we introduce a scalar model-error weight \(J_m\) that multiplies the model-error penalty:
+\begin{equation}
+\begin{aligned}
+J(\mathbf{v}) =
+\frac{1}{2}\state_0^{T}\mathbf{C}(0)^{-1}\state_0
++ J_m \frac{1}{2}\sum_{k=0}^{K-1}\mathbf{n}_k^{T}\Qk^{-1}\mathbf{n}_k
++ \frac{1}{2}\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right]^{T}
+\mathbf{R}^{-1}
+\left[\obs-\mathcal{H}(\mathbf{U}\mathbf{v})\right].
+\end{aligned}
+\end{equation}
+Changing \(J_m\) changes the relative weight assigned to the reduced-order model prior during optimization. Larger \(J_m\) penalizes model-error increments more strongly and keeps the trajectory closer to the LIM-implied evolution, whereas smaller \(J_m\) lowers the effective model weight and allows the trajectory to depart more freely from the prior in order to fit the low-frequency Temp12k constraints.
+
+Optimization is performed with a gradient-based quasi-Newton method, with L-BFGS \cite{liu1989limited} used as the default solver. Gradients are obtained through automatic differentiation of the reduced-order trajectory model and the differentiable proxy operators using Pytorch \cite{paszke2019pytorch}. This setup allows the same framework to accommodate both conventional short-memory proxy system models and observation operators whose sensitivities depend on the full temperature history. Practical diagnostics include cost-function reduction, gradient norms, solver convergence, and the time dependence of inferred model-error penalties.
+
+\subsection*{Proxy observations and observation operators}
+
+The baseline observation network consists of temperature-sensitive PAGES2k records \cite{pages2k2017global}, which provide the densest annually resolved information over the Common Era. Two additional proxy classes are used to introduce lower-frequency constraints: the Temp12k temperature compilation \cite{kaufman2020global} and borehole temperature profiles \cite{cuestaValero2021longterm}. As summarized schematically in Fig.~\ref{fig:framework}a and documented empirically in Fig.~\ref{fig:proxy_network}, these archives differ substantially in temporal footprint, temporal coverage, and the physical meaning of the observation, and they therefore require different observation operators within the same variational objective.
+
+For annually resolved PAGES2k records, the observation operator is based on temperature-sensitive proxy system models (PSMs) calibrated in the reduced EOF-truncated climate space used by the reconstruction. Terrestrial records are calibrated against instrumental surface air temperature GISTEMP \cite{lenssen2019improvements}, marine records against instrumental sea-surface temperature ERSSTv5 \cite{huang2017extended}, and seasonality is determined objectively during calibration (highest correlation); full details of the PAGES2k PSMs and screening criteria are provided in SI Section~\ref{si:sec:si_pages2k_psm}. 
+
+Temp12k is treated differently: because the compilation already provides temperature anomalies and associated uncertainty estimates \cite{kaufman2020global}, it is assimilated directly as a low-frequency temperature target rather than through a separately calibrated proxy system model. In the present study, Temp12k anomalies are referenced to the 0--2000 CE climatology so that they are consistent with the anomaly convention used for the Common Era reconstruction; see SI Section~\ref{si:sec:si_temp12k}. 
+
+For boreholes, the observation operator maps a reconstructed surface-temperature history directly to a present-day subsurface temperature anomaly profile through one-dimensional conductive diffusion in a semi-infinite medium \cite{huang2000temperature,cuestaValero2021longterm}. In this setting the transient temperature field satisfies
+\begin{equation}
+\frac{\partial T}{\partial t}=\kappa\frac{\partial^2 T}{\partial z^2},
+\end{equation}
+where $\kappa$ is thermal diffusivity and $z$ is depth. If $T_s(t)$ denotes the reconstructed surface-temperature history, the predicted borehole anomaly profile is written schematically as $\mathbf{y}_{\mathrm{bh}}=\mathcal{H}_{\mathrm{bh}}[T_s(t)]$, or in discrete form as $\mathbf{y}_{\mathrm{bh}}=\mathbf{M}\mathbf{T}_s$, where $\mathbf{T}_s$ is the discretized surface-temperature history and $\mathbf{M}$ contains the conductive kernels determined by depth, thermal diffusivity, and the temporal discretization of the surface history. Because the borehole response depends on the integrated thermal history rather than a single analysis time, this proxy class is particularly well suited to a variational treatment with explicit time dependence. The conductive timescale increases approximately as $t \sim Z^2/(4\kappa)$, so temperatures deeper than 100 m preferentially record multidecadal to centennial variability; accordingly, the borehole comparison excludes the shallower part of each profile and retains only depths below 100 m (see SI Section~\ref{si:sec:si_borehole_operator}). Borehole observation uncertainty is represented with an effective depth-dependent error model derived from an inverse-plus-forward ensemble consistency test. The resulting residual variance absorbs unresolved variance associated with both site-specific environmental disturbance and the simplified conductive forward model, and defines the diagonal borehole error covariance. The borehole forward operator and error-construction procedure are described in SI Sections~\ref{si:sec:si_borehole_operator} and \ref{si:sec:si_borehole_error_cov} and illustrated in Fig.~\ref{si:fig:si_borehole_error}.
+
+For this work, the observation-error covariance matrix $\mathbf{R}$ is constructed as diagonal, as in previous paleoclimate data-assimilation studies \cite{hakim2016last,meng2025coupled}, because the off-diagonal terms are difficult to estimate robustly in the absence of a large number of independent proxy records. 
+
+\subsection*{Experiments and validation strategy}
+
+The main text compares five reconstruction groups that differ in the proxy classes admitted to the variational objective: PAGES2k only (G1), PAGES2k plus boreholes (G2), PAGES2k plus Temp12k (G3), the combined experiment assimilating PAGES2k, Temp12k, and boreholes (G4), and Temp12k only (G5). This design is intended to isolate the roles of the two added low-frequency proxy classes. In particular, G2 versus G1 isolates the influence of long-memory borehole constraints on Common Era temperature and ocean heat content, whereas G3 versus G1 isolates the effect of assimilating Temp12k as an additional low-frequency temperature target. G4 is used to test whether all three proxy classes can be assimilated simultaneously, and G5 tests Holocene-scale Temp12k assimilation and sensitivity to the model-error weight. The proxy composition of each group is summarized in Table~\ref{si:tab:si_experiments}.
+
+All experiments use the same five model-specific LIM priors, the same seasonal assimilation grid, and the same optimization strategy. Reconstructions are therefore obtained first as seasonal analyses with four time steps per year, and all annual or lower-frequency diagnostics shown in the main text are derived from these seasonal solutions after optimization. Differences among G1--G5 can thus be attributed primarily to the observational constraints rather than to changes in model structure or solver configuration.
+
+For each proxy family (PAGES2k, Temp12k, and boreholes), 20\% of the available records are withheld from assimilation and reserved for validation, and the withholding experiment is repeated 20 times. Skill for withheld PAGES2k and Temp12k records is evaluated with correlation-based and correlation of efficiency (CE) metrics over the relevant Common Era intervals, whereas withheld borehole profiles are evaluated with root mean square error. This setup is designed to answer the central validation question raised by the main results: whether adding boreholes and Temp12k changes the reconstruction because it adds physically meaningful low-frequency information, rather than because it merely increases flexibility. In particular, the independent tests ask whether added low-frequency constraints degrade skill against annually resolved records and whether they improve validation against boreholes themselves.
+
+
+\clearpage
+\bibliography{references}
+\bibliographystyle{sciencemag}
+
+\section*{Acknowledgments}
+The authors thank Francisco Jose Cuesta-Valero from St. Francis Xavier University for his conversations related to the borehole forward modeling.
+\paragraph*{Funding:} This work was supported in part by NSF awards 2402475, 2202526, and 2105805, and Heising-Simons Foundation award 2023-4715.
+\paragraph*{Author contributions:} Z.M. conceived the study, developed the methodology, performed the analyses, and drafted the manuscript. G.J.H. and E.J.S. supervised the research. G.J.H., E.J.S., and J.E.-G. acquired funding. J.E.-G., E.J.S. and Z.M. contributed to the borehole modeling. Z.M., G.J.H., J.E.-G., E.J.S., and T.G. interpreted the results and revised the manuscript.
+\paragraph*{Competing interests:} The authors declare no competing interests.
+\paragraph*{Data and materials availability:} The LMR4D code, experiment configuration files, and processed outputs used to generate the figures in this study are maintained in an active LMR4D development repository. Proxy data products are derived from publicly available source compilations, including PAGES2k, Temp12k, and published borehole-temperature datasets cited in the main text. A curated release of the analysis scripts, configuration files, and figure-generation workflow will be archived in a public repository upon publication, together with documentation of preprocessing steps, assimilation settings, and versioned output files needed to reproduce the results reported here.
+
+\subsection*{Supplementary materials}
+Materials and Methods\\
+Supplementary Text\\
+Figs. S1 to S8\\
+Tables S1 to S3\\
+References cited only in the Supplementary Materials
+
+\end{document}

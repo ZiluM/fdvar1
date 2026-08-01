@@ -1,0 +1,130 @@
+name: CESM_pseudoPAGES2k_ens001
+info: pseudo PAGES2k only; CESM-LME ensemble 001 pseudo proxy, CFR PAGES2k-like job; no borehole, no Temp12k, no Osman;
+main_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/Final/res/
+lim_config: /glade/u/home/zilumeng/SI_recon/ERES/lim/LIM_lite_de_ohc2000_cesm/config.yml
+start_time: -500-01
+end_time: 2020-12
+optimization_method: LBFGS
+max_iter: 100
+ens_num: 1
+anom_period: [1950, 1980]
+
+
+# ========== update settings ==========
+
+# update_strategy: endofyear
+
+# ========== OBS ==========
+
+obs_path : /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/pseudo_proxy/cesm_lme_001_0850_2000_1/pages2k_like_cfr
+borehole_temp_profile_path: /glade/u/home/zilumeng/SI_recon/FDVar/ce_val/data/boreholes/Cuesta-Valero_2021/CV21_profile_perturbations_with_error0_backward.pkl
+proxy_error_meta_csv: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/marine_obs_4kyr_hx_bays_u37texcal.csv
+Osman_proxy_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/cfr_proxydb_u37k_tex86_4kyr.pkl
+Temp12k_proxy_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/temp12k_cfr_proxydb_dedup_pages2k_anom0_2000.pkl
+use_borehole: False
+use_Osman_proxy: False
+use_Temp12k_proxy: False
+use_proxy: True
+mask_seed: 0
+mask_rate: 0
+pseudo: True
+SST_climatology_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/season/HadCRUT.5.0.2.0.analysis.anomalies.ensemble_mean.2x2.nc
+tas_climatology_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/origin/Land_and_Ocean_LatLong_1.2x2.nc
+# EOF_error_flag: True
+# EOF_error_path: /glade/u/home/zilumeng/SI_recon/OBS/EOF_residuals/anom_remap2x2_tas_Amon_CCSM4_past1000_r1i1p1_085001-185012_residual.nc
+# use_single_proxy: True
+# pid: 
+
+# ========== Recon ==========
+Index_verify_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/Index/
+Pattern_verify_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/season/
+Index_show_period: [1800,2001]
+
+Indexs:
+  Nino34:
+    var: tos
+    verify: Nino34.nc
+    compare_period: [1880,1999]
+  # Nino1+2:
+  #   var: tos
+  #   verify: Nino1+2.nc
+  #   compare_period: [1930,2000]
+  # Nino3: 
+  #   var: tos
+  #   verify: Nino3.nc
+  #   compare_period: [1930,2000]
+  # Nino4:
+  #   var: tos
+  #   verify: Nino4.nc
+  #   compare_period: [1930,2000]
+  SIE:
+    var: sic
+    mean_path: /glade/derecho/scratch/zilumeng/CMIP_LM/MPI-ESM-P/season/sic_season_mean.nc
+    verify: SIE.nc
+    time_reselution: year
+  # NH-Temp:
+  #   var: tas
+  #   verify: NH-Temp.nc
+  #   compare_period: [1900,2000]
+  # SH-Temp:
+  #   var: tas
+  #   verify: SH-Temp.nc
+  #   compare_period: [1900,2000]
+  GMT:
+    var: tas
+    verify: GMT.nc
+    compare_period: [1900,1999]
+  # IOD:
+  #   var: tos
+  #   verify: IOD.nc
+  #   compare_period: [1900,2000]
+  GMOHC:
+    var: ohc300
+    verify: None
+  GMOHC2000:
+    var: ohc2000
+    verify: None
+  # WPI:
+  #   var: tos
+  #   verify: WPI.nc
+  #   compare_period: [1930,2000]
+  # IOBW:
+  #   var: tos
+  #   verify: IOBW.nc
+  #   compare_period: [1880,2000]
+
+# ========== Verify ==========
+
+Patterns: 
+  tos:
+    verify: HadISST_2x2_DE.nc
+    alias: sst
+    compare_period: [1900,1999]
+    domain: global
+  tas: 
+    verify: HadCRUT.5.0.2.0.analysis.anomalies.ensemble_mean.2x2.nc
+    alias: tas_mean
+    compare_period: [1900,1999]
+    domain: global
+
+  sic: 
+    verify: seaice_nh_197811-202309.2x2.nc
+    alias: cdr_seaice_conc_monthly
+    mean_path: /glade/derecho/scratch/zilumeng/CMIP_LM/MPI-ESM-P/season/sic_season_mean.nc
+    compare_period: [1979,1999]
+    domain: NH
+
+  ohc300:
+    verify: EN.4.2.2.f.analysis.g10.OHC300.190001-202012.2x2.nc
+    alias: ohc300
+    compare_period: [1940,1999]
+    domain: global
+  
+
+
+
+  
+  
+
+
+
