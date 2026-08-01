@@ -1,0 +1,43 @@
+name: CESM_pseudoSedPSM_exp2
+info: SedPSM PPE experiment 2; realistic sampling, pessimistic archive, low observation noise.
+main_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/Final/res/
+lim_config: /glade/u/home/zilumeng/SI_recon/ERES/lim/LIM_lite_de_ohc2000_cesm/config.yml
+start_time: 850-01
+end_time: 2005-12
+optimization_method: LBFGS
+max_iter: 100
+ens_num: 1
+anom_period: ["0850", "1849"]
+
+obs_path: null
+borehole_temp_profile_path: null
+use_proxy: False
+use_borehole: False
+use_Osman_proxy: False
+use_Temp12k_proxy: False
+
+use_SedPSM_proxy: True
+SedPSM_experiment: 2
+SedPSM_proxy_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/external/SedPSM/data/PPE/pseudo_sedDB_2.pkl
+SedPSM_root: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/external/SedPSM
+SedPSM_n_age_realizations: 1
+
+pseudo: True
+tas_climatology_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/origin/Land_and_Ocean_LatLong_1.2x2.nc
+SST_climatology_path: /glade/derecho/scratch/zilumeng/CMIP_LM/OBS/season/HadCRUT.5.0.2.0.analysis.anomalies.ensemble_mean.2x2.nc
+
+Index_verify_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/Final/res/verify_iCESM_tas/Index/
+Pattern_verify_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/Final/res/verify_iCESM_tas/Pattern/
+Index_show_period: ["0850", "1849"]
+
+Indexs:
+  GMT:
+    var: tas
+    verify: GMT.nc
+
+Patterns:
+  tas:
+    verify: iCESM_tas_sfc_850-1849_quarterly_2deg.nc
+    alias: tas
+    compare_period: ["0850", "1849"]
+    domain: global

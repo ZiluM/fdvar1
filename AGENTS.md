@@ -34,6 +34,8 @@ Important files:
 - `da.py`: weak-constraint 4D-Var optimizer.
 - `obs_operator.py`: proxy loading and observation operators.
 - `pseudo_proxy/generate_pseudo_proxies.py`: pseudo-proxy generation.
+- `analyze/`: local analysis and verification helper scripts.
+- `analyze/figures/`: plotting outputs.
 - `Final/config/*.yml`: experiment configurations.
 - `Final/sub_fdvar_config.sh`: PBS submission wrapper.
 - `paper/`: manuscript and project summary reference.
@@ -42,6 +44,10 @@ Important files:
 
 - Prefer writing new experiment outputs under:
   `/glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/Final/res/`
+- Put reusable analysis, plotting, metric, and verification helper scripts
+  under `analyze/`.
+- Do not scatter one-off analysis scripts in the repository root. If a script
+  is useful enough to keep, move it into `analyze/` and document its inputs.
 
 
 ## Job Submission Rules

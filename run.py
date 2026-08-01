@@ -88,8 +88,8 @@ logger.info(
 obs_set = ObservationSet(
     logger=logger,
     lim_config_path=config["lim_config"],
-    cfr_path=config["obs_path"],
-    btp_path=config["borehole_temp_profile_path"],
+    cfr_path=config.get("obs_path"),
+    btp_path=config.get("borehole_temp_profile_path"),
     use_borehole=use_borehole,
     use_proxy=config.get("use_proxy", True),
     use_Osman_proxy=config.get("use_Osman_proxy", True),
@@ -100,6 +100,11 @@ obs_set = ObservationSet(
     Temp12k_CFR_path=config.get("Temp12k_proxy_path", None),
     use_Temp12k_proxy=config.get("use_Temp12k_proxy", False),
     assimilation_manifest_path=config.get("assimilation_manifest_path"),
+    SedPSM_path=config.get("SedPSM_proxy_path"),
+    use_SedPSM_proxy=config.get("use_SedPSM_proxy", False),
+    SedPSM_experiment=config.get("SedPSM_experiment", 0),
+    SedPSM_root=config.get("SedPSM_root"),
+    SedPSM_n_age_realizations=config.get("SedPSM_n_age_realizations", 1),
 )
 obs_operator = ObservationOperator(
     observation_set=obs_set,

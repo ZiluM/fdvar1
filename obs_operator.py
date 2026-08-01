@@ -30,6 +30,39 @@ U37K_SCALE = 1.0 / 3.13
 TEX86_SCALE = 1.0 / 1.36
 ANNUAL_MONTHS = [-12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 
+
+@dataclass
+class SedPSMProxy:
+    """Adapter for SedPSM PPE records used by the FDVar observation operator."""
+
+    pid: str
+    record: Any
+    experiment: int
+    source_path: str
+
+    def __post_init__(self) -> None:
+        self.meta = dict(getattr(self.record, "meta", {}))
+        self.lat = float(self.meta["lat"])
+        self.lon = float(self.meta["lon"])
+        self.ptype = str(self.meta.get("proxy_type", getattr(self.record, "name", "")))
+        self.dataset_name = str(
+            self.meta.get("dataSetName")
+            or self.meta.get("dataset_name")
+            or self.pid
+        )
+        self.time = np.asarray(self.record.time, dtype=float)
+        selected = self.record.select_member("mean")
+        self.value = np.asarray(selected.values, dtype=np.float32)
+        values = np.asarray(self.record.values, dtype=float)
+        if values.ndim == 2 and values.shape[1] > 1:
+            r = np.nanvar(values, axis=1).astype(np.float32)
+        else:
+            r = np.full(self.time.shape, 1.0e-6, dtype=np.float32)
+        self.R = np.where(np.isfinite(r) & (r > 1.0e-8), r, 1.0e-8).astype(np.float32)
+        self.tags = {"SedPSM", f"SedPSM_PPE_{int(self.experiment)}"}
+        self.seasonality = ANNUAL_MONTHS
+        self.nens = int(values.shape[1]) if values.ndim == 2 else 1
+
 def cox_de_boor_basis(x: torch.Tensor, knots: torch.Tensor, degree: int) -> torch.Tensor:
     """Evaluate B-spline basis matrix B(x) with shape (n_points, n_basis)."""
     x = x.reshape(-1)
@@ -111,7 +144,96 @@ class TEX86BAYSPARTorch(nn.Module):
     
     
 def _project_root() -> Path:
-    return Path(__file__).resolve().parents[1]
+    return Path(__file__).resolve().parent
+
+
+def _ensure_sedpsm_imports(sedpsm_root: Optional[str] = None):
+    root = Path(sedpsm_root) if sedpsm_root is not None else _project_root() / "external" / "SedPSM"
+    root = root.resolve()
+    if not root.exists():
+        raise FileNotFoundError(f"SedPSM repository not found: {root}")
+    if str(root) not in sys.path:
+        sys.path.insert(0, str(root))
+    import sedPSM_pytorch
+    from sedPSM_pytorch.climate import TensorClimate
+
+    return sedPSM_pytorch.run_pipeline, TensorClimate
+
+
+def _sedpsm_experiment_params(
+    experiment: int,
+    proxy_type: str,
+    dataset_name: str,
+    nens: int,
+    n_age_realizations: int = 1,
+) -> Dict[str, Any]:
+    proxy_type_norm = str(proxy_type).lower()
+    if proxy_type_norm == "uk37":
+        sensor = {
+            "proxy_type": "Uk37",
+            "calibration": "bayspline",
+            "output_units": "proxy",
+            "nens": int(nens),
+            "sample_params": True,
+            "sample_noise": True,
+            "propagate_ensemble": True,
+        }
+    elif proxy_type_norm == "mgca":
+        species = "bulloides" if dataset_name == "Ocn-CariacoBasin.Black.2007" else "ruber"
+        sensor = {
+            "proxy_type": "MgCa",
+            "calibration": "baymag_lite",
+            "output_units": "proxy",
+            "species": species,
+            "nens": int(nens),
+            "sample_params": True,
+            "sample_noise": True,
+            "propagate_ensemble": True,
+        }
+    else:
+        raise ValueError(f"Unsupported SedPSM proxy_type: {proxy_type}")
+
+    if int(experiment) in (0, 1):
+        archive = {
+            "bio_depth": 0.5,
+            "sed_acc_rate": 200,
+            "layer_width": 1.0,
+            "n_samples": np.inf,
+        }
+    else:
+        archive = {
+            "bio_depth": 5,
+            "sed_acc_rate": 100,
+            "layer_width": 1.0,
+            "n_samples": np.inf,
+        }
+
+    if int(experiment) in (0, 1, 2):
+        obs = {
+            "sigma_meas": 1.0e-5,
+            "sigma_ind": 0.0 if proxy_type_norm == "uk37" else 0.02,
+            "scale_noise": True,
+            "n_replicates": 1,
+            "seed": 42,
+        }
+    else:
+        obs = {
+            "sigma_meas": 0.23 if proxy_type_norm == "uk37" else 0.26,
+            "sigma_ind": 0.0 if proxy_type_norm == "uk37" else 2.0,
+            "scale_noise": True,
+            "n_replicates": 1,
+            "seed": 42,
+        }
+
+    age = {}
+    if int(experiment) == 4:
+        age = {
+            "age_model": "baconish",
+            "bacon_kwargs": {"n_tie_points": 4, "age_err": 40.0},
+            "n_age_realizations": int(n_age_realizations),
+        }
+
+    return {**sensor, **archive, **obs, **age}
 
 
 def _to_clean_scalar_str(x: object) -> str:
@@ -507,7 +629,10 @@ class ObservationSet(object):
                  u37_calibration_json: Optional[str] = None, tex86_calibration_json: Optional[str] = None,
                  proxy_error_meta_csv: Optional[str] = None, Osman_CFR_path: Optional[str] = None, use_Osman_proxy: bool = True,
                  Temp12k_CFR_path: Optional[str] = None, use_Temp12k_proxy: bool = True,
-                 assimilation_manifest_path: Optional[str] = None):
+                 assimilation_manifest_path: Optional[str] = None,
+                 SedPSM_path: Optional[str] = None, use_SedPSM_proxy: bool = False,
+                 SedPSM_experiment: int = 0, SedPSM_root: Optional[str] = None,
+                 SedPSM_n_age_realizations: int = 1):
         self.proxydatabases = {}
         self.proxies = {}
         self.use_borehole = use_borehole
@@ -519,6 +644,9 @@ class ObservationSet(object):
         self.u37_calibration_json = u37_calibration_json or str(root / "u37k_bayspline_ersst5_calibration.json")
         self.tex86_calibration_json = tex86_calibration_json or str(root / "tex86_bayspar_ersst5_calibration.json")
         self.proxy_error_meta_csv = proxy_error_meta_csv
+        self.sedpsm_root = SedPSM_root
+        self.sedpsm_experiment = int(SedPSM_experiment)
+        self.sedpsm_n_age_realizations = int(SedPSM_n_age_realizations)
         self.assimilation_manifest_path = assimilation_manifest_path
         self.assimilation_manifest = None
         self.proxy_id_normalized = {}
@@ -535,6 +663,13 @@ class ObservationSet(object):
         self.K = self.pc_ls.shape[1]
         if btp_path is not None and use_borehole:
             self.load_borehole(btp_path, verbose=(logger is not None))
+        if SedPSM_path is not None and use_SedPSM_proxy:
+            self.load_SedPSM(
+                SedPSM_path,
+                experiment=self.sedpsm_experiment,
+                sedpsm_root=SedPSM_root,
+                verbose=(logger is not None),
+            )
         self._finalize_proxy_metadata()
         self._apply_assimilation_manifest()
         if self.logger is not None:
@@ -605,6 +740,31 @@ class ObservationSet(object):
             self.logger.info(f" Osman CFR Database Info: {self.proxydatabases['Osman_CFR'].type_dict}")
         for pid, proxy in self.proxydatabases['Osman_CFR'].records.items():
             self.proxies[pid] = proxy
+
+    def load_SedPSM(
+        self,
+        path: str,
+        experiment: int,
+        sedpsm_root: Optional[str] = None,
+        verbose: bool = False,
+    ):
+        _ensure_sedpsm_imports(sedpsm_root)
+        with open(path, "rb") as f:
+            sed_db = pickle.load(f)
+        self.proxydatabases["SedPSM"] = sed_db
+        if verbose and self.logger is not None:
+            self.logger.info(f"Loaded SedPSM PPE database from {path}")
+            self.logger.info(f" SedPSM PPE record count: {len(sed_db)}")
+        for idx, record in enumerate(sed_db):
+            meta = dict(getattr(record, "meta", {}))
+            dataset_name = meta.get("dataSetName") or meta.get("dataset_name") or f"record_{idx:03d}"
+            pid = f"SedPSM_PPE{int(experiment)}_{dataset_name}"
+            self.proxies[pid] = SedPSMProxy(
+                pid=pid,
+                record=record,
+                experiment=int(experiment),
+                source_path=str(path),
+            )
             
 
     def load_borehole(self, path: str, verbose: bool = False):
@@ -682,6 +842,8 @@ class ObservationSet(object):
             #         self.logger.warning(f"Error file for station {station} not found at {error_path + f'{station}.nc'}. Skipping this station.")
 
     def _infer_dataset_name(self, proxy: Any) -> str:
+        if isinstance(proxy, SedPSMProxy):
+            return "sedpsm"
         if isinstance(proxy, BoreholeTempProfile):
             return "borehole"
         if isinstance(proxy, ProxyRecord) and "Temp12k" in getattr(proxy, "tags", set()):
@@ -758,6 +920,8 @@ class ObservationSet(object):
         for pid, proxy in self.proxies.items():
             if isinstance(proxy, BoreholeTempProfile):
                 self._resolution[pid] = [-12, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+            elif isinstance(proxy, SedPSMProxy):
+                self._resolution[pid] = ANNUAL_MONTHS
             elif self._is_bays_proxy(proxy):
                 self._resolution[pid] = [-12 , 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
             elif 'Temp12k' in proxy.tags:
@@ -794,7 +958,13 @@ class ObservationSet(object):
         #     borehole_flag = True
         # else:
         #     borehole_flag = False
-        if not isinstance(proxy, BoreholeTempProfile) and (not self._is_bays_proxy(proxy)):
+        if isinstance(proxy, SedPSMProxy):
+            lat, lon = proxy.lat, proxy.lon
+            observation_variable = "tas"
+            eofs_weights = self.get_eofs_weights(lat, lon, observation_variable=observation_variable)
+            weights = eofs_weights
+            bias = 0.0
+        elif not isinstance(proxy, BoreholeTempProfile) and (not self._is_bays_proxy(proxy)):
             if 'Temp12k' not in proxy.tags:
                 observation_variable = proxy.psm.calib_details['df'].columns[1]
                 lat, lon = proxy.lat, proxy.lon
@@ -869,7 +1039,9 @@ class ObservationSet(object):
         """
         self._proxy_errors = {}
         for pid, proxy in self.proxies.items():
-            if not isinstance(proxy, BoreholeTempProfile):
+            if isinstance(proxy, SedPSMProxy):
+                self._proxy_errors[pid] = proxy.R
+            elif not isinstance(proxy, BoreholeTempProfile):
                 self._proxy_errors[pid] = proxy.R
             else:
                 self._proxy_errors[pid] = np.array(proxy.attrs['R'])
@@ -888,6 +1060,7 @@ class ObservationOperator(object):
         self.observation_set = observation_set
         self.assimilation_time = assimilation_time.to(device)
         logger.info(f"SST climatology path: {SST_climatology_path}")
+        self.tas_climatology = None
         # if SST_climatology_path is not None and 
         #     self.sst_climatology = xr.open_dataset(SST_climatology_path)['tas_mean']
         #     self.sst_climatology = self.sst_climatology.loc['1970':'2000'].mean(dim='time')  # climatology for 1950-1980
@@ -937,6 +1110,8 @@ class ObservationOperator(object):
         self._init_bays_models()
         self._init_bays_observation_metadata()
         self._init_temp12k_climatology_on_device(proxies=self.observation_set.proxies)
+        self._init_sedpsm_models()
+        self._init_sedpsm_observation_metadata()
         # load SST climatology if needed for BAYS proxies
         
     def _load_tas_climatology_on_device(self, proxy) -> Optional[torch.Tensor]:
@@ -957,8 +1132,26 @@ class ObservationOperator(object):
             if isinstance(proxy, ProxyRecord):
                 if 'Temp12k' in proxy.tags:
                     self.temp12k_climatology_on_device[pid] = self._load_tas_climatology_on_device(proxy)
-                
-                
+
+    def _init_sedpsm_models(self) -> None:
+        self.sedpsm_run_pipeline = None
+        self.sedpsm_TensorClimate = None
+        has_sedpsm = any(isinstance(proxy, SedPSMProxy) for proxy in self.observation_set.proxies.values())
+        if not has_sedpsm:
+            return
+        self.sedpsm_run_pipeline, self.sedpsm_TensorClimate = _ensure_sedpsm_imports(
+            self.observation_set.sedpsm_root
+        )
+
+    def _init_sedpsm_observation_metadata(self) -> None:
+        self.sedpsm_obs_climate_on_device = {}
+        for pid, proxy in self.observation_set.proxies.items():
+            if not isinstance(proxy, SedPSMProxy):
+                continue
+            if self.tas_climatology is not None:
+                self.sedpsm_obs_climate_on_device[pid] = self._load_tas_climatology_on_device(proxy)
+            else:
+                self.sedpsm_obs_climate_on_device[pid] = torch.tensor(0.0, dtype=torch.float32, device=self.device)
 
 
     def _init_bays_models(self) -> None:
@@ -1032,6 +1225,7 @@ class ObservationOperator(object):
         loss_Nproxy = torch.tensor(0.0, device=self.device)
         loss_LNproxy = torch.tensor(0.0, device=self.device)
         loss_borehole = torch.tensor(0.0, device=self.device)
+        loss_sedpsm = torch.tensor(0.0, device=self.device)
         for pid, proxy in self.observation_set.proxies.items():
             if not self.observation_set.is_proxy_enabled(pid):
                 continue
@@ -1042,7 +1236,50 @@ class ObservationOperator(object):
             proxy_output = annual_mean @ weights + bias # assimilation_time/4, K @ (K,) -> assimilation_time/4, 1
             # mask_out 
             obs_time = self.obs_times_on_device[pid]
-            if isinstance(proxy, ProxyRecord):
+            if isinstance(proxy, SedPSMProxy):
+                if self.sedpsm_run_pipeline is None or self.sedpsm_TensorClimate is None:
+                    raise RuntimeError("SedPSM models were not initialized.")
+                tas_clim = self.sedpsm_obs_climate_on_device.get(
+                    pid, torch.tensor(0.0, dtype=torch.float32, device=self.device)
+                )
+                tas_local = (proxy_output + tas_clim).to(torch.float64)
+                climate_torch = self.sedpsm_TensorClimate(
+                    values=tas_local,
+                    years=target_years.detach().cpu().numpy(),
+                    name="tas",
+                    units="degC",
+                    lat=proxy.lat,
+                    lon=proxy.lon,
+                )
+                params = _sedpsm_experiment_params(
+                    proxy.experiment,
+                    proxy.ptype,
+                    proxy.dataset_name,
+                    proxy.nens,
+                    n_age_realizations=self.observation_set.sedpsm_n_age_realizations,
+                )
+                _, sedpsm_final = self.sedpsm_run_pipeline(
+                    climate_torch,
+                    sample_timepoints=obs_time.detach().cpu().numpy(),
+                    **params,
+                )
+                y_hat = sedpsm_final.select_member("mean").values.to(self.device).to(torch.float32)
+                model_time = torch.tensor(sedpsm_final.time, dtype=torch.float32, device=self.device)
+                mask_model, mask_obs = self.match_time(model_time, obs_time)
+                y_hat = y_hat[mask_model]
+                proxy_values = self.proxy_values_on_device[pid][mask_obs]
+                R = self.proxy_errors_on_device[pid][mask_obs]
+                valid_mask = torch.isfinite(y_hat) & torch.isfinite(proxy_values) & torch.isfinite(R) & (R > 0)
+                y_hat = y_hat[valid_mask]
+                proxy_values = proxy_values[valid_mask]
+                R = torch.clamp(R[valid_mask], min=1.0e-8)
+                if logger is not None and verbose:
+                    logger.info(f"SedPSM Proxy ID: {pid}, Number of observations used in loss: {y_hat.shape[0]}")
+                loss_proxy = 1 / 2 * torch.sum((y_hat - proxy_values) ** 2 / R)
+                loss_sum += loss_proxy
+                loss_Nproxy += loss_proxy
+                loss_sedpsm += loss_proxy
+            elif isinstance(proxy, ProxyRecord):
                 if self.observation_set._is_bays_proxy(proxy):
                     # print(f"Processing BAYS proxy ID: {pid} with type {proxy.ptype}")
                     sst_years, sst_annual = compute_annual_mean_for_combo_2d(
@@ -1212,6 +1449,7 @@ class ObservationOperator(object):
         if logger is not None:
             logger.info(f"Total observational loss: {float(loss_sum.item())}")
             logger.info(f"  - From proxies: {float(loss_Nproxy.item())}")
+            logger.info(f"  - From SedPSM: {float(loss_sedpsm.item())}")
             logger.info(f"  - From boreholes: {float(loss_borehole.item())}")
             logger.info(f"  - From low-res proxies: {float(loss_LNproxy.item())}")
         return loss_sum
@@ -1455,5 +1693,3 @@ def average_to_observation_times_numpy(
         averaged_values = averaged_values.squeeze(1)
     
     return averaged_values, valid_obs_times
-
-

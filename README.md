@@ -91,3 +91,36 @@ These scripts compare proxy groups/models and generate figure-ready outputs, inc
 - This experiment is **proxy-only (including Temp12k)**, no borehole assimilation.
 - Many paths are absolute `/glade/...` paths, so portability requires path updates.
 - `setup.py`, `utils_4d.py`, `example.py`, `plot_utils.py` in the root are currently empty placeholders.
+
+## SedPSM PPE Integration
+
+SedPSM is checked out as an ignored external reference repository:
+
+```text
+external/SedPSM
+```
+
+The FDVar observation operator can now load SedPSM PPE pseudoproxy pickles
+directly through these config keys:
+
+```yaml
+use_SedPSM_proxy: True
+SedPSM_experiment: 0
+SedPSM_proxy_path: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/external/SedPSM/data/PPE/pseudo_sedDB_0.pkl
+SedPSM_root: /glade/derecho/scratch/zilumeng/SI_recon/FDVar/fdvar1/external/SedPSM
+SedPSM_n_age_realizations: 1
+```
+
+Example configs are provided for PPE experiments 0-4:
+
+```text
+Final/config/CESM_pseudoSedPSM_exp0.yml
+Final/config/CESM_pseudoSedPSM_exp1.yml
+Final/config/CESM_pseudoSedPSM_exp2.yml
+Final/config/CESM_pseudoSedPSM_exp3.yml
+Final/config/CESM_pseudoSedPSM_exp4.yml
+```
+
+The SedPSM forward operator uses the experiment parameter bundles documented in
+`external/SedPSM/docs/PPE/PPE_Baseline.md` and
+`external/SedPSM/docs/PPE/PPE_Rundown.md`.
